@@ -9,6 +9,7 @@ import {
   MemoryResidents,
   MemoryTracingRequests,
 } from '../src/infrastructure/memory.ts';
+import { RulesIntakeReader } from '../src/infrastructure/rules-intake.ts';
 import { cryptoRandom, randomToken, systemClock, uuidIds } from '../src/infrastructure/system.ts';
 import { shelterContainer } from '../src/main/container.ts';
 
@@ -44,6 +45,7 @@ const shelter = shelterContainer(
     random: cryptoRandom,
     clock: systemClock,
     keys,
+    intake: new RulesIntakeReader(),
   },
 );
 

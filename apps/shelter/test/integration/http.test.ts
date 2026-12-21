@@ -18,6 +18,7 @@ import {
   SqliteResidents,
   SqliteTracingRequests,
 } from '../../src/infrastructure/sqlite.ts';
+import { RulesIntakeReader } from '../../src/infrastructure/rules-intake.ts';
 import { cryptoRandom, randomToken, systemClock, uuidIds } from '../../src/infrastructure/system.ts';
 import { shelterContainer } from '../../src/main/container.ts';
 import { createApp } from '../../src/presentation/http/app.ts';
@@ -59,6 +60,7 @@ async function setup(limits?: { check: number; status: number; requests: number 
     random: cryptoRandom,
     clock: systemClock,
     keys,
+    intake: new RulesIntakeReader(),
   });
   const app = createApp({
     useCases: container,
@@ -307,6 +309,62 @@ describe('staff console API', () => {
     const sessions = new StaffSessions(undefined);
     expect(sessions.enabled).toBe(false);
     expect(sessions.signIn('anything')).toBeUndefined();
+  });
+});
+
+describe('staff intake API', () => {
+  it('reads a typed list into drafts with no model, and says photos and voice are off', async () => {
+    const ctx = await setup();
+    const agent = await staffAgent(ctx.app);
+    expect((await agent.get('/api/staff/intake').expect(200)).body).toEqual({
+      reader: 'rules',
+      photo: false,
+      voice: false,
+    });
+
+    const drafts = await agent
+      .post('/api/staff/intake/text')
+      .send({ text: 'Lupe Hernandes, ~68, F\n, como 60, H' })
+      .expect(200);
+    expect(drafts.body.reader).toBe('rules');
+    expect(drafts.body.drafts[0].person).toMatchObject({
+      givenNames: 'Lupe',
+      firstSurname: 'Hernandes',
+      age: { min: 65, max: 71 },
+      sex: 'female',
+    });
+    expect(drafts.body.drafts[1].problem).toBe('no_name');
+    // Drafts are never registered by themselves.
+    expect((await agent.get('/api/staff/residents')).body).toEqual([]);
+
+    await agent.post('/api/staff/intake/text').send({ text: ' ' }).expect(400);
+    await agent
+      .post('/api/staff/intake/photo')
+      .set('Content-Type', 'image/jpeg')
+      .send(Buffer.from([0xff, 0xd8, 0xff, 0]))
+      .expect(503);
+    await agent
+      .post('/api/staff/intake/voice')
+      .set('Content-Type', 'audio/wav')
+      .send(Buffer.from('RIFF'))
+      .expect(503);
+    const heard = await agent
+      .post('/api/staff/transcribe')
+      .set('Content-Type', 'audio/wav')
+      .send(Buffer.from('RIFF'))
+      .expect(503);
+    expect(heard.body.error).toBe('intake_off');
+  });
+
+  it('accepts media only from signed-in staff, and only media types', async () => {
+    const ctx = await setup();
+    await request(ctx.app)
+      .post('/api/staff/intake/photo')
+      .set('Content-Type', 'image/jpeg')
+      .send(Buffer.from([0xff, 0xd8, 0xff]))
+      .expect(401);
+    const agent = await staffAgent(ctx.app);
+    await agent.post('/api/staff/intake/photo').set('Content-Type', 'text/plain').send('x').expect(415);
   });
 });
 

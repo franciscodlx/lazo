@@ -1,5 +1,6 @@
 import type { KeyPair } from '@lazo/protocol';
 import { CheckPerson } from '../application/check-person.ts';
+import { ReadIntake, TranscribeVoice, type IntakeReader, type SpeechToText } from '../application/intake.ts';
 import type {
   CandidateRefs,
   Clock,
@@ -35,6 +36,9 @@ export interface Infrastructure {
   readonly random: RandomSource;
   readonly clock: Clock;
   readonly keys: KeyPair;
+  /** Muse when the shelter has a key; the rules reader (typed lists only) otherwise. */
+  readonly intake: IntakeReader;
+  readonly speech?: SpeechToText | undefined;
 }
 
 /** Wires every use case of one shelter. The only place that knows the concrete adapters. */
@@ -58,6 +62,13 @@ export function shelterContainer(shelter: ShelterProfile, infra: Infrastructure)
     askResident: new AskResidentAboutRequest(requests, residents, clock),
     recordAnswer: new RecordResidentAnswer(requests, clock),
     closeRequest: new CloseTracingRequest(requests, clock),
+    readIntake: new ReadIntake(infra.intake, infra.speech, residents, requests),
+    transcribeVoice: new TranscribeVoice(infra.speech),
+    intakeCapabilities: {
+      reader: infra.intake.name,
+      photo: infra.intake.readsImages,
+      voice: infra.speech !== undefined,
+    },
   };
 }
 

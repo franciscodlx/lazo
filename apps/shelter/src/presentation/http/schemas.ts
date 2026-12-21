@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AgeSchema, toAge } from '@lazo/protocol';
 import type { PersonDescriptor } from '@lazo/match';
+import { parseAgeText } from '../../domain/intake.ts';
 
 const optionalText = (max: number) =>
   z
@@ -17,6 +18,8 @@ export const ResidentInputSchema = z
     firstSurname: optionalText(60),
     secondSurname: optionalText(60),
     age: AgeSchema.optional(),
+    /** An age as written on a list ("~70", "65-70"), read by the domain's rules. */
+    ageText: optionalText(20),
     sex: z.enum(['female', 'male']).optional(),
     hometown: optionalText(60),
     findability: z.enum(['open', 'ask_first', 'hidden']),
@@ -28,7 +31,12 @@ export function toPerson(input: z.infer<typeof ResidentInputSchema>): PersonDesc
     givenNames: input.givenNames,
     firstSurname: input.firstSurname,
     secondSurname: input.secondSurname,
-    age: input.age === undefined ? undefined : toAge(input.age),
+    age:
+      input.age === undefined
+        ? input.ageText === undefined
+          ? undefined
+          : parseAgeText(input.ageText)
+        : toAge(input.age),
     sex: input.sex,
     hometown: input.hometown,
   };

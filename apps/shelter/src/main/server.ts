@@ -16,6 +16,8 @@ import {
   SqliteResidents,
   SqliteTracingRequests,
 } from '../infrastructure/sqlite.ts';
+import { MuseIntakeReader, MuseSpeechToText } from '../infrastructure/muse-intake.ts';
+import { RulesIntakeReader } from '../infrastructure/rules-intake.ts';
 import { cryptoRandom, randomToken, systemClock, uuidIds } from '../infrastructure/system.ts';
 import { createApp } from '../presentation/http/app.ts';
 import { StaffSessions } from '../presentation/http/staff-session.ts';
@@ -40,6 +42,19 @@ const profile = {
   operator: config.operator,
 };
 
+// Staff intake (ADR 0010): Muse reads photos and voice when the shelter has a key and has not
+// turned it off (INTAKE_AI=off); typed and pasted lists always work, read by rules.
+const museKey = process.env['MUSE_API_KEY'];
+const muse =
+  museKey && process.env['INTAKE_AI'] !== 'off'
+    ? {
+        apiKey: museKey,
+        baseUrl: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',
+        model: process.env['MUSE_MODEL'] ?? 'muse-spark-1.3',
+        transcribeModel: process.env['MUSE_TRANSCRIBE_MODEL'] ?? 'muse-voice-transcribe-1.0',
+      }
+    : undefined;
+
 const container = shelterContainer(profile, {
   residents: new SqliteResidents(db),
   requests: new SqliteTracingRequests(db),
@@ -49,6 +64,8 @@ const container = shelterContainer(profile, {
   random: cryptoRandom,
   clock: systemClock,
   keys,
+  intake: muse === undefined ? new RulesIntakeReader() : new MuseIntakeReader(muse),
+  speech: muse === undefined ? undefined : new MuseSpeechToText(muse),
 });
 
 const sessions = new StaffSessions(process.env['STAFF_PASSCODE']);

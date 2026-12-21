@@ -34,6 +34,9 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - **Desk (ADR 0009):** every place contact goes through the consent card (`askToContact`) or the runtime's;
   every answer through `checkAnswer`. Nothing about families is stored server-side. No COOP header on any
   site (opener links). zod `jitless` is set in `@lazo/protocol` before any schema.
+- **Intake (ADR 0010):** readers only make drafts; registering is always a staff action, row by row. Media checked
+  by bytes (`domain/media.ts`); audio is 16 kHz mono WAV made in the browser. Images/audio never stored or logged.
+  `pnpm --filter @lazo/shelter intake:sample` runs real Muse on `apps/shelter/samples/` (costs tokens).
 - After changing `directory/*.json` or a place's key: `pnpm --filter @lazo/desk pin` then rebuild the desk.
 - Ports: 7330 (desk), 7331–7333 (demo places), 7336–7339 (E2E stack).
 

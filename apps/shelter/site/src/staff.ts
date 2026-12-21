@@ -5,6 +5,8 @@
 import type { MatchReason } from '@lazo/match';
 import { ApiError, call, type ShelterInfo } from './lib/api.ts';
 import { byId, el, explainReasons, field, formById } from '@lazo/web-kit';
+import { wireIntake } from './lib/intake-ui.ts';
+import { showToPerson } from './lib/resident-view.ts';
 
 interface WireAge {
   years?: number;
@@ -89,7 +91,7 @@ function wireSignIn(): void {
         await call('POST', '/api/staff/session', { passcode: field(form, 'passcode') ?? '' });
         form.reset();
         showConsole(true);
-        await refresh();
+        await startConsole();
         byId('console-heading').focus();
       } catch (error) {
         byId('signin-error').textContent =
@@ -153,6 +155,16 @@ async function refresh(): Promise<void> {
 function renderQueue(queue: QueueDto[]): void {
   const box = byId('queue');
   byId('queue-count').textContent = String(queue.length);
+  const likely = queue.filter(
+    (item) => item.state === 'waiting' && item.suggestions.some((s) => s.band === 'strong'),
+  ).length;
+  const asking = queue.filter((item) => item.state === 'asking').length;
+  const banner = byId('alerts');
+  banner.hidden = likely + asking === 0;
+  banner.textContent =
+    likely > 0
+      ? `${likely} ${likely === 1 ? 'family is' : 'families are'} looking for someone who is very likely here. Go and ask them.`
+      : `${asking} ${asking === 1 ? 'person is' : 'people are'} being asked. Record what they decide.`;
   if (queue.length === 0) {
     box.replaceChildren(el('p', { class: 'muted' }, 'No requests waiting.'));
     return;
@@ -219,14 +231,16 @@ function answerForm(item: QueueDto): HTMLElement {
     ['They do not want contact', () => ({ kind: 'decline' })],
     ['It is not them', () => ({ kind: 'not_them' })],
   ];
+  const show = el('button', { type: 'button' }, 'Show this to the person');
+  show.addEventListener('click', () => {
+    showToPerson(item, refresh);
+  });
   return el(
     'div',
     { class: 'answer' },
-    el(
-      'p',
-      {},
-      `Read them the message. Contact they left: ${item.seeker.contact}. What does the person decide?`,
-    ),
+    el('p', {}, 'Hand your device to the person, or read them the message and record what they decide.'),
+    show,
+    el('p', { class: 'muted' }, `Contact they left: ${item.seeker.contact}.`),
     el(
       'label',
       { for: `reply-${item.id}` },
@@ -324,8 +338,18 @@ async function put(path: string, body: object): Promise<void> {
 
 wireSignIn();
 wireRegister();
+let polling: ReturnType<typeof setInterval> | undefined;
 void signedIn().then(async (on) => {
   showConsole(on);
-  if (on) await refresh();
+  if (on) await startConsole();
 });
+
+/** Loads the console and keeps the queue fresh: families leave requests at any time. */
+async function startConsole(): Promise<void> {
+  wireIntake(announce, refresh);
+  await refresh();
+  polling ??= setInterval(() => {
+    if (!document.hidden && !byId('console').hidden) void refresh();
+  }, 30_000);
+}
 void renderFactsEditor();

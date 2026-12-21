@@ -34,8 +34,31 @@
         <h2 id="console-heading" tabindex="-1">Today</h2>
         <button id="signout" type="button" class="secondary">Sign out</button>
 
+        <p id="alerts" class="notice warning" role="status" hidden></p>
+
+        <section class="panel" aria-labelledby="intake-heading">
+          <h3 id="intake-heading">Add people from a list</h3>
+          <p id="intake-ai-note" class="muted"></p>
+          <div class="intake-sources">
+            <div id="intake-photo-box" hidden>
+              <input id="intake-photo" class="visually-hidden" type="file" accept="image/*" capture="environment" />
+              <label class="button-like" for="intake-photo">Photo of a paper list</label>
+            </div>
+            <div id="intake-voice-box" hidden>
+              <button id="intake-record" type="button" aria-pressed="false">Record a voice note</button>
+            </div>
+          </div>
+          <form id="intake-text-form" novalidate>
+            <label for="intake-text">Or type or paste the list (one person per line)</label>
+            <textarea id="intake-text" rows="4" placeholder="Lupe Hernandes, ~68, F, San Juan de Aragón"></textarea>
+            <button type="submit" class="secondary">Read the list</button>
+          </form>
+          <p id="intake-status" role="status" aria-live="polite"></p>
+          <div id="intake-drafts"></div>
+        </section>
+
         <section class="panel" aria-labelledby="register-heading">
-          <h3 id="register-heading">Register a person who arrived</h3>
+          <h3 id="register-heading">Register one person</h3>
           <form id="register-form" novalidate>
             <div class="grid">
               <div class="field">
