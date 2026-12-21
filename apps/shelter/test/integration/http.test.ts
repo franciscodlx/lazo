@@ -167,6 +167,8 @@ describe('public API', () => {
     expect(page.headers['content-security-policy']).toMatch(/frame-ancestors 'self'/);
     expect(page.headers['access-control-allow-origin']).toBeUndefined();
     expect(page.headers['x-frame-options']).toBeUndefined();
+    // A partner's write window and the desk hand-off need window.opener across origins.
+    expect(page.headers['cross-origin-opener-policy']).toBeUndefined();
 
     const bridge = await request(ctx.app).get('/bridge/action-bridge.html').expect(200);
     expect(bridge.headers['content-security-policy']).toMatch(/frame-ancestors \*/);
@@ -295,9 +297,10 @@ describe('staff console API', () => {
     await agent.put('/api/staff/facts').send({ nope: 1 }).expect(400);
     expect((await request(ctx.app).get('/api/info')).body.address).toBe('Gym C');
 
-    await agent.get('/api/staff/session').expect(200);
+    expect((await agent.get('/api/staff/session').expect(200)).body).toEqual({ signedIn: true });
     await agent.delete('/api/staff/session').expect(200);
-    await agent.get('/api/staff/session').expect(401);
+    expect((await agent.get('/api/staff/session').expect(200)).body).toEqual({ signedIn: false });
+    await agent.get('/api/staff/residents').expect(401);
   });
 
   it('is off when no passcode is configured', () => {

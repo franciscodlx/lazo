@@ -1,6 +1,8 @@
 import type { PersonQuery } from '@lazo/protocol';
 import type { Seeker } from './api.ts';
-import { el } from './dom.ts';
+import { describeSought, el } from '@lazo/web-kit';
+
+export { describeSought };
 
 /** Limits match the shelter's domain rules (`LIMITS` in tracing-request.ts). */
 const LIMITS = { contact: 120, relationship: 40, message: 280 } as const;
@@ -14,18 +16,6 @@ export interface ContactFormOptions {
   readonly declineLabel: string;
   onSubmit(seeker: Seeker): void;
   onCancel(): void;
-}
-
-export function describeSought(query: PersonQuery): string {
-  const name = [query.givenNames, query.firstSurname, query.secondSurname].filter(Boolean).join(' ');
-  const age =
-    query.age === undefined
-      ? ''
-      : 'years' in query.age
-        ? `, ${query.age.years}`
-        : `, ${query.age.min}–${query.age.max}`;
-  const from = query.hometown === undefined ? '' : `, from ${query.hometown}`;
-  return `${name}${age}${from}`;
 }
 
 /**

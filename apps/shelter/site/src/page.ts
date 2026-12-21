@@ -3,7 +3,8 @@
  * request form and the status check call the same `App.page` methods the agent's actions use.
  */
 import { askForContact } from './lib/contact-form.ts';
-import { byId, compact, el, field, formById, list } from './lib/dom.ts';
+import { byId, compact, el, field, formById, list, readSearchFragment } from '@lazo/web-kit';
+import type { PersonQuery } from '@lazo/protocol';
 import { App, toQuery, type PersonArgs } from './lib/shelter-page.ts';
 
 const KIND_LABEL = { shelter: 'Shelter', hospital: 'Hospital', field_post: 'Field post' } as const;
@@ -115,6 +116,7 @@ async function leaveRequestFromPage(
     result.append(el('p', { class: 'field-error', role: 'alert' }, left.reason));
     return;
   }
+  notifyDesk(info.id, left.code);
   const code = el('p', { class: 'code', tabindex: '-1' }, left.code);
   result.replaceChildren(
     el('h3', {}, 'Your request is kept'),
@@ -160,8 +162,49 @@ function wireStatus(): void {
   });
 }
 
+/** Filled in at build time from LAZO_DESK_ORIGINS: the family desks this shelter trusts. */
+declare const __LAZO_DESK_ORIGINS__: string[];
+
+/** Tells the desk window that opened this page the code, so the family's list updates itself. */
+function notifyDesk(shelterId: string, code: string): void {
+  const opener = window.opener as Window | null;
+  if (opener === null) return;
+  for (const origin of __LAZO_DESK_ORIGINS__) {
+    opener.postMessage({ type: 'lazo/request-left', shelterId, code }, origin);
+  }
+}
+
+/** A family desk opened this page with a search in the fragment: fill the form and ask. */
+function searchFromFragment(): void {
+  const query: PersonQuery | undefined = readSearchFragment(location.hash);
+  if (query === undefined) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  const form = formById('search-form');
+  const set = (name: string, value: string | undefined) => {
+    const control = form.elements.namedItem(name);
+    if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement)
+      control.value = value ?? '';
+  };
+  set('givenNames', query.givenNames);
+  set('firstSurname', query.firstSurname);
+  set('secondSurname', query.secondSurname);
+  set(
+    'age',
+    query.age === undefined
+      ? undefined
+      : 'years' in query.age
+        ? String(query.age.years)
+        : String(Math.round((query.age.min + query.age.max) / 2)),
+  );
+  set('sex', query.sex);
+  set('hometown', query.hometown);
+  form.requestSubmit();
+  byId('search').scrollIntoView();
+}
+
 renderFacts().catch(() => {
   byId('shelter-name').textContent = 'This shelter could not be reached';
 });
 wireSearch();
 wireStatus();
+searchFromFragment();

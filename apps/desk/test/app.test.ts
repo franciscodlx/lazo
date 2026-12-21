@@ -1,0 +1,44 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import express from 'express';
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { createDeskApp } from '../src/app.ts';
+
+function site() {
+  const dir = mkdtempSync(join(tmpdir(), 'lazo-desk-'));
+  mkdirSync(join(dir, 'bridge'));
+  writeFileSync(join(dir, 'index.html'), '<!doctype html>');
+  writeFileSync(join(dir, 'directory.json'), '{"places":[]}');
+  writeFileSync(join(dir, 'bridge', 'action-bridge.html'), '<!doctype html>');
+  return dir;
+}
+
+describe('family desk server', () => {
+  it('serves the page with a CSP that lets it reach and frame the pinned places, and the directory to anyone', async () => {
+    const app = createDeskApp({ siteDir: site(), placeOrigins: ['http://localhost:7331'] });
+    const page = await request(app).get('/').expect(200);
+    expect(page.headers['content-security-policy']).toContain(
+      "connect-src 'self' https: http://localhost:7331",
+    );
+    expect(page.headers['content-security-policy']).toContain("frame-src 'self' http://localhost:7331");
+    expect(page.headers['cross-origin-opener-policy']).toBeUndefined();
+    expect(
+      (await request(app).get('/directory.json').expect(200)).headers['access-control-allow-origin'],
+    ).toBe('*');
+    await request(app).get('/healthz').expect(200);
+    await request(app).get('/nothing-here').expect(404);
+  });
+
+  it('mounts the model router when given one', async () => {
+    const llm = express.Router();
+    llm.get('/models', (_req, res) => {
+      res.json({ data: [{ id: 'muse-spark-1.3' }] });
+    });
+    const app = createDeskApp({ siteDir: site(), placeOrigins: [], llm, trustProxy: true });
+    expect((await request(app).get('/api/llm/v1/models').expect(200)).body).toEqual({
+      data: [{ id: 'muse-spark-1.3' }],
+    });
+  });
+});

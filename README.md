@@ -31,24 +31,33 @@ Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.
 
 ```shell
 pnpm install
-pnpm demo           # one family, one shelter, in the terminal: what each side sees
-pnpm dev:shelters   # three demo shelters on three origins: localhost:7331, :7332, :7333
-pnpm check          # types, lint, format, unit + integration tests
-pnpm e2e            # Playwright + axe (WCAG 2.2 AA), desktop and phone
-pnpm conformance http://localhost:7331/ --local-site --scripted-only   # the judges' Stage 1 check
+pnpm dev     # 3 demo places (:7331 shelter, :7332 hospital, :7333 field post) + the family desk (:7330)
 ```
 
-With `pnpm dev:shelters` running, add the fictional demo people:
+`pnpm dev` builds every site, starts the places, pins their keys into the desk's directory and
+starts the desk. With `MUSE_API_KEY` in `.env`, both chats run on Meta Muse paid by the site;
+without it, visitors bring their own key, and every form still works with no AI at all.
+
+Add the fictional demo people (in another terminal):
 
 ```shell
 for s in albergue-norte:7331 hospital-sur:7332 puesto-xochimilco:7333; do
-  STAFF_PASSCODE=dev-passcode-123 pnpm --filter @lazo/shelter seed --shelter ${s%%:*} --url http://localhost:${s##*:}
+  STAFF_PASSCODE=<your .env passcode, or dev-passcode-123> pnpm --filter @lazo/shelter seed --shelter ${s%%:*} --url http://localhost:${s##*:}
 done
 ```
 
-Then open http://localhost:7331/ and search for "María Guadalupe Hernández López, 67" (she is
-on the list as "Lupe Hernandes" and chose _ask me first_, so the search says nothing but a request
-reaches her), or "José Ruiz, 40" (findable). Staff console: http://localhost:7331/staff.
+Then, at **http://localhost:7330/**, look for "Ximena Báez Quiroz, 34": the field post wrote her
+down by ear as "Jimena Vaes Kiroz", and Lazo still finds her, with a signed answer. Or tell the
+assistant, in Spanish or any language: _"Busco a mi prima Ximena Báez Quiroz, tiene 34 años"_.
+Search for "María Guadalupe Hernández López, 67": she is at the shelter as "Lupe Hernandes" but
+chose _ask me first_, so no search reveals her, yet a request reaches her. Staff consoles:
+`/staff` on each place.
+
+```shell
+pnpm check     # types, lint, format, unit + integration tests (147)
+pnpm e2e       # Playwright + axe (WCAG 2.2 AA): 4 sites on their own origins, desktop and phone
+pnpm conformance http://localhost:7330/ --local-site   # the judges' Stage 1 check (pnpm dev running)
+```
 
 Requires Node 22.12+ and pnpm 12.
 

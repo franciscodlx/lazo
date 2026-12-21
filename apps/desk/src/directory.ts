@@ -1,0 +1,82 @@
+import { z } from 'zod';
+import { ShelterIdentitySchema, type ShelterIdentity } from '@lazo/protocol';
+
+/**
+ * A directory is the desk's trust anchor (ADR 0004): which places it asks, and the key each one's
+ * answers must carry. `directory/<name>.json` lists addresses; `pnpm pin` reads each place's
+ * published identity once, prints the fingerprints for a person to check, and writes
+ * `<name>.pinned.json`, which the site publishes as /directory.json.
+ */
+export const DirectorySourceSchema = z
+  .object({
+    name: z.string().min(1),
+    places: z
+      .array(z.object({ origin: z.url(), network: z.string().regex(/^[a-z][a-z0-9_]{2,40}$/) }).strict())
+      .min(1),
+  })
+  .strict();
+export type DirectorySource = z.infer<typeof DirectorySourceSchema>;
+
+export const PinnedPlaceSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    kind: z.enum(['shelter', 'hospital', 'field_post']),
+    locality: z.string(),
+    origin: z.url(),
+    network: z.string(),
+    keyId: z.string(),
+    publicKey: ShelterIdentitySchema.shape.publicKey,
+  })
+  .strict();
+
+export const PinnedDirectorySchema = z
+  .object({
+    protocol: z.literal('lazo/1'),
+    name: z.string(),
+    pinnedAt: z.string(),
+    places: z.array(PinnedPlaceSchema),
+  })
+  .strict();
+export type PinnedDirectory = z.infer<typeof PinnedDirectorySchema>;
+
+export interface PinProblem {
+  origin: string;
+  problem: string;
+}
+
+/** Turns published identities into a pinned directory. Pure: fetching is the caller's job. */
+export function pinDirectory(
+  source: DirectorySource,
+  identities: ReadonlyMap<string, unknown>,
+  now: Date,
+): { directory: PinnedDirectory; problems: PinProblem[] } {
+  const problems: PinProblem[] = [];
+  const places: PinnedDirectory['places'] = [];
+  for (const entry of source.places) {
+    const origin = new URL(entry.origin).origin;
+    const parsed = ShelterIdentitySchema.safeParse(identities.get(origin));
+    if (!parsed.success) {
+      problems.push({ origin, problem: 'no valid /.well-known/lazo-shelter.json' });
+      continue;
+    }
+    const identity: ShelterIdentity = parsed.data;
+    places.push({
+      id: identity.id,
+      name: identity.name,
+      kind: identity.kind,
+      locality: identity.locality,
+      origin,
+      network: entry.network,
+      keyId: identity.keyId,
+      publicKey: identity.publicKey,
+    });
+  }
+  const ids = places.map((p) => p.id);
+  for (const id of ids.filter((id, i) => ids.indexOf(id) !== i))
+    problems.push({ origin: id, problem: 'duplicate place id' });
+  return {
+    directory: { protocol: 'lazo/1', name: source.name, pinnedAt: now.toISOString(), places },
+    problems,
+  };
+}

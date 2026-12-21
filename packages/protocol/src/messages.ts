@@ -1,5 +1,12 @@
-import { z } from 'zod';
+import { config, z } from 'zod';
 import type { Age, MatchBand, MatchReason, PersonDescriptor } from '@lazo/match';
+
+/**
+ * Lazo pages forbid eval (strict CSP, Trusted Types). zod decides when a schema is created whether
+ * to compile it with `new Function`, and its probe shows up as a blocked-script error. jitless
+ * turns that off for every schema, so it must run before the first one below.
+ */
+config({ jitless: true });
 
 /** Version tag carried by every Lazo message, so a site can refuse what it does not speak. */
 export const PROTOCOL = 'lazo/1';

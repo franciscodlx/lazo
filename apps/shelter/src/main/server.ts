@@ -5,6 +5,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { llmRouter } from '@lazo/llm-proxy';
 import { shelterIdentity } from '../application/shelter-info.ts';
 import { loadShelterConfig } from '../infrastructure/config.ts';
 import { loadOrCreateKeys } from '../infrastructure/keys.ts';
@@ -58,10 +59,20 @@ const app = createApp({
   siteDir,
   trustProxy: production,
   secureCookies: production,
+  llm: llmRouter({
+    upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',
+    apiKey: process.env['MUSE_API_KEY'],
+    policy: { model: process.env['MUSE_MODEL'] ?? 'muse-spark-1.3' },
+    perMinute: Number(process.env['LLM_RATE_PER_MINUTE'] ?? 20),
+    perDay: Number(process.env['LLM_DAILY_REQUEST_CAP'] ?? 2000),
+  }),
 });
 
 const server = app.listen(port, () => {
   console.log(`${config.name} on http://localhost:${port} (key ${keys.keyId})`);
+  console.log(
+    `Site-funded AI router: ${process.env['MUSE_API_KEY'] ? 'on (Muse)' : 'off (visitors bring their own key)'}`,
+  );
   if (!sessions.enabled) console.log('Staff console off: set STAFF_PASSCODE (8+ characters) to turn it on.');
 });
 

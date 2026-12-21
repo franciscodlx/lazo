@@ -17,8 +17,11 @@
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
+    "@lazo/llm-proxy": "workspace:*",
     "@lazo/match": "workspace:*",
     "@lazo/protocol": "workspace:*",
+    "@lazo/site-host": "workspace:*",
+    "@lazo/web-kit": "workspace:*",
     "better-sqlite3": "12.4.1",
     "express": "5.3.0",
     "helmet": "8.3.0",

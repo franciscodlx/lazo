@@ -5,7 +5,7 @@
  */
 import { PERSON_SCHEMA } from '../lib/actions.ts';
 import { contactForm } from '../lib/contact-form.ts';
-import { el } from '../lib/dom.ts';
+import { el } from '@lazo/web-kit';
 import { App, toQuery, type PersonArgs } from '../lib/shelter-page.ts';
 
 interface CallContext {

@@ -1,5 +1,4 @@
 import {
-  PersonQuerySchema,
   verify,
   type CheckAnswer,
   type PersonQuery,
@@ -8,49 +7,8 @@ import {
   type TracingStatus,
 } from '@lazo/protocol';
 import { api, ApiError, type LeftRequest, type Seeker, type ShelterInfo } from './api.ts';
-import { explainReasons, explainResult, explainState } from './describe.ts';
-
-/** What an agent passes to describe a person: flat fields a model fills in easily. */
-export interface PersonArgs {
-  readonly givenNames: string;
-  readonly firstSurname?: string | undefined;
-  readonly secondSurname?: string | undefined;
-  readonly ageYears?: number | undefined;
-  readonly ageFrom?: number | undefined;
-  readonly ageTo?: number | undefined;
-  readonly sex?: 'female' | 'male' | undefined;
-  readonly hometown?: string | undefined;
-}
-
-export interface Refusal {
-  readonly ok: false;
-  readonly reason: string;
-}
-
-export function toQuery(args: PersonArgs): PersonQuery | Refusal {
-  const age =
-    args.ageYears !== undefined
-      ? { years: args.ageYears }
-      : args.ageFrom !== undefined && args.ageTo !== undefined
-        ? { min: Math.min(args.ageFrom, args.ageTo), max: Math.max(args.ageFrom, args.ageTo) }
-        : undefined;
-  const parsed = PersonQuerySchema.safeParse({
-    givenNames: args.givenNames,
-    firstSurname: blank(args.firstSurname),
-    secondSurname: blank(args.secondSurname),
-    age,
-    sex: args.sex,
-    hometown: blank(args.hometown),
-  });
-  return parsed.success
-    ? parsed.data
-    : { ok: false, reason: 'Those details are not valid: check the names and the age.' };
-}
-
-function blank(text: string | undefined): string | undefined {
-  const trimmed = text?.trim();
-  return trimmed === undefined || trimmed.length === 0 ? undefined : trimmed;
-}
+import { explainReasons, explainResult, explainState, type Refusal } from '@lazo/web-kit';
+export { toQuery, type PersonArgs, type Refusal } from '@lazo/web-kit';
 
 export interface CheckOutcome {
   readonly ok: true;

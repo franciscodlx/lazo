@@ -1,0 +1,75 @@
+{
+  "brand": "Lazo family desk",
+  "networks": [
+    {
+      "name": "lazo_desk",
+      "front_man": "lazo_desk",
+      "hocon": "./lazo_desk.network.json",
+      "description": "Tell me who you are looking for, in your own words. I ask every shelter, hospital and field post, check their signed answers, and help you leave requests the person decides whether to answer.",
+      "tags": ["agentified-website", "lazo-desk", "family-tracing", "disaster-response"],
+      "sample_queries": [
+        "I can't find my grandmother, María Guadalupe Hernández López. She is 67 and lives in San Juan de Aragón.",
+        "Busco a mi hermano José Ángel Ruiz Mora, tiene 41 años.",
+        "Please leave a request for her at the shelter that may have her.",
+        "Is there any answer to my requests?",
+        "Which places can you ask?",
+        "Someone called saying they have my father and want money for his transfer. What do I do?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "/api/llm/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": {{ALLOWED_PEERS}},
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the shelters, hospitals and field posts in its pinned directory (allowed_peers), each after the visitor agrees on a card. Its own sweep asks them through their public, signed check endpoint after the visitor ticks which places to ask."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lazo_desk",
+    "front_man": "lazo_desk",
+    "available": false,
+    "reason": "Other sites can call the lazo_desk network directly, or call each place's network listed in ./directory.json."
+  },
+  "theme": {
+    "primary": "#23395b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "lazo_desk",
+        "front_man": "lazo_desk",
+        "aliases": ["lazo_desk"],
+        "url": "lazo_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["list_places", "search_places", "remember_request", "my_requests"]
+  },
+  "lazo": {
+    "protocol": "lazo/1",
+    "directory": "./directory.json"
+  }
+}

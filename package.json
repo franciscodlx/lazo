@@ -21,7 +21,8 @@
     "e2e": "playwright test",
     "build:sites": "pnpm --filter @lazo/shelter build:site --all",
     "conformance": "scripts/conformance.sh",
-    "dev:shelters": "node scripts/dev-shelters.mjs"
+    "dev:shelters": "node scripts/dev-shelters.mjs",
+    "dev": "node scripts/dev.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -8,3 +8,4 @@ vendor/
 # Templates with {{PLACEHOLDERS}}, rendered per shelter by scripts/build-site.ts
 apps/shelter/site/static/
 apps/shelter/site/*.tpl*
+apps/desk/site/*.tpl*

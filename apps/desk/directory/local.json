@@ -1,0 +1,8 @@
+{
+  "name": "Local demo",
+  "places": [
+    { "origin": "http://localhost:7331", "network": "albergue_norte" },
+    { "origin": "http://localhost:7332", "network": "hospital_sur" },
+    { "origin": "http://localhost:7333", "network": "puesto_xochimilco" }
+  ]
+}

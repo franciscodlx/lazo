@@ -1,0 +1,36 @@
+{
+  "name": "@lazo/desk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lazo family desk: describe who you are looking for once, in your own words; every shelter is asked behind one consent card, every answer is checked against the shelter's pinned key, and your requests stay in your browser.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "pin": "tsx scripts/pin.ts",
+    "build:site": "tsx scripts/build-site.ts",
+    "start": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "@lazo/llm-proxy": "workspace:*",
+    "@lazo/match": "workspace:*",
+    "@lazo/protocol": "workspace:*",
+    "@lazo/site-host": "workspace:*",
+    "@lazo/web-kit": "workspace:*",
+    "express": "5.3.0",
+    "helmet": "8.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/supertest": "7.2.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
+    "supertest": "7.3.2",
+    "tsx": "4.23.15",
+    "vitest": "5.1.2"
+  }
+}

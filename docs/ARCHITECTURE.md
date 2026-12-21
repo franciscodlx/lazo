@@ -74,3 +74,35 @@ the challenge's `build_network.mjs`.
 | Family's phone / contact                        | never                  | never                    | yes (typed in shelter window) | yes                       |
 | Resident's reply                                | never (`sly_data`)     | never                    | yes                           | yes                       |
 | Shelter list                                    | never                  | never                    | yes                           | never                     |
+
+## Family desk (`apps/desk`, ADR 0009)
+
+```
+directory/<name>.json      origins to ask      → pnpm pin →  <name>.pinned.json (keys)  → /directory.json
+site/src/lib/sweep.ts      parallel /api/check, checkAnswer (key, place, question), checkStatus
+site/src/lib/consent.ts    one card: every origin and exactly what each receives
+site/src/lib/desk.ts       App.desk: search, openPlace (#lazo-search=…), remember, statuses, postMessage listener
+site/src/site-actions.ts   list_places, search_places, remember_request (reads sly_data), my_requests
+network.hocon.tpl          lazo_desk (+ one partner tool per place) and lazo_guide
+src/app.ts, src/server.ts  static site + /api/llm/v1; stores nothing about families
+```
+
+Sequence of a request left through the agent:
+
+```mermaid
+sequenceDiagram
+  participant F as Family (desk page)
+  participant M as Muse (desk router)
+  participant P as Place network (runs in F's browser)
+  participant W as Place window (place origin)
+  F->>M: "Leave a request for Ximena at Xochimilco"
+  M-->>F: call puesto_xochimilco
+  F->>F: runtime consent card (host + request)
+  F->>P: load manifest, network, bridge (CORS)
+  P->>M: (same router) call website_leave_request
+  P->>W: open window, confirmsInWindow
+  W->>W: family types contact; POST /api/requests (same origin)
+  W-->>P: ok + sly_data {tracing_code, tracing_shelter}
+  P-->>F: to_upstream → from_downstream (no model sees the code)
+  F->>F: remember_request saves the code in localStorage
+```

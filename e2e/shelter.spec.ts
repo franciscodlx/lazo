@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { E2E } from './stack.ts';
 
-const PASSCODE = 'e2e-passcode-123';
+test.use({ baseURL: E2E.norte });
+
+const PASSCODE = E2E.passcode;
 
 /** WCAG 2.2 AA on our own markup. The runtime's chat is audited too: it is part of the page. */
 async function audit(page: Page): Promise<void> {

@@ -1,51 +1,12 @@
-import { App, toQuery, type PersonArgs } from './shelter-page.ts';
+import { PERSON_SCHEMA, toQuery, type PersonArgs } from '@lazo/web-kit';
+import { App } from './shelter-page.ts';
+
+export { PERSON_SCHEMA };
 
 /**
  * Definitions shared by the page's actions (site-actions.ts) and the bridge (bridge-actions.ts),
  * so an agent on this site and an agent on another site see the same tools.
  */
-
-/** The person sought, as flat fields a model fills in reliably. No family details here. */
-export const PERSON_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['givenNames', 'firstSurname'],
-  properties: {
-    givenNames: {
-      type: 'string',
-      minLength: 2,
-      maxLength: 60,
-      description:
-        'Given name or names of the person sought, as the visitor said them, e.g. "María Guadalupe" or "Lupe".',
-    },
-    firstSurname: {
-      type: 'string',
-      minLength: 2,
-      maxLength: 40,
-      description: 'First (paternal) surname, or the only surname.',
-    },
-    secondSurname: { type: 'string', maxLength: 40, description: 'Second (maternal) surname, if known.' },
-    ageYears: {
-      type: 'integer',
-      minimum: 0,
-      maximum: 120,
-      description: 'Age if the visitor knows it. Leave out when unsure.',
-    },
-    ageFrom: {
-      type: 'integer',
-      minimum: 0,
-      maximum: 120,
-      description: 'Lowest likely age, when the visitor gives a range or "about" an age.',
-    },
-    ageTo: { type: 'integer', minimum: 0, maximum: 120, description: 'Highest likely age, with ageFrom.' },
-    sex: { type: 'string', enum: ['female', 'male'], description: 'Only if the visitor said it.' },
-    hometown: {
-      type: 'string',
-      maxLength: 60,
-      description: 'Town or neighbourhood the person comes from, if known.',
-    },
-  },
-} as const;
 
 export const SHELTER_INFO_DESCRIPTION =
   "Read this place's public facts: its name and kind (shelter, hospital or field post), address, hours, services, what it needs donated, what not to bring, and its safety notice. Changes nothing. Call it before answering about the place, donations or visits.";

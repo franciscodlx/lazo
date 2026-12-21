@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lazo · Find your people after a disaster</title>
+    <meta
+      name="description"
+      content="Describe who you are looking for once. Lazo asks every shelter, hospital and field post, checks that each answer really comes from them, and the person who is found decides whether to answer you."
+    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="page.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#search">Skip to the search</a>
+    <header class="site-header hero">
+      <div>
+        <p class="eyebrow">Lazo · family tracing on the open web</p>
+        <h1>Find your people after a disaster</h1>
+        <p class="lead">
+          Describe who you are looking for once. We ask every shelter, hospital and field post, check that
+          each answer really comes from them, and the person who is found decides whether to answer you.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <p class="notice warning" role="note">
+        Nobody needs to pay to find or release anyone. If someone asks you for money, a transfer, a gift card
+        or phone credit, it is a scam: hang up and report it.
+      </p>
+
+      <section id="search" class="panel" aria-labelledby="search-heading">
+        <h2 id="search-heading">Who are you looking for?</h2>
+        <p>
+          We never see a list of people, and neither do you: each place only says whether it is worth leaving
+          a request. Before anything is sent, you see exactly what goes to which place.
+        </p>
+        <form id="search-form" novalidate>
+          <div class="grid">
+            <div class="field">
+              <label for="s-given">Given name(s) <span class="req">(required)</span></label>
+              <input id="s-given" name="givenNames" autocomplete="off" required maxlength="60" />
+            </div>
+            <div class="field">
+              <label for="s-first">First surname <span class="req">(required)</span></label>
+              <input id="s-first" name="firstSurname" autocomplete="off" required maxlength="40" />
+            </div>
+            <div class="field">
+              <label for="s-second">Second surname</label>
+              <input id="s-second" name="secondSurname" autocomplete="off" maxlength="40" />
+            </div>
+            <div class="field">
+              <label for="s-age">Age, if you know it</label>
+              <input id="s-age" name="age" type="number" inputmode="numeric" min="0" max="120" />
+            </div>
+            <div class="field">
+              <label for="s-sex">Sex</label>
+              <select id="s-sex" name="sex">
+                <option value="">Not sure / prefer not to say</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="s-town">Hometown or neighbourhood</label>
+              <input id="s-town" name="hometown" autocomplete="off" maxlength="60" />
+            </div>
+          </div>
+          <button type="submit" id="ask-button">Ask the places</button>
+        </form>
+        <div id="results" class="result" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="requests-heading">
+        <h2 id="requests-heading">My requests (<span id="requests-count">0</span>)</h2>
+        <p class="muted">
+          Kept only in this browser. Lazo has no server that knows whom you are looking for.
+        </p>
+        <button type="button" id="refresh-requests">Check for answers</button>
+        <ul id="requests" class="requests"></ul>
+        <details>
+          <summary>Add a code you got elsewhere</summary>
+          <form id="add-code-form" class="inline" novalidate>
+            <label for="add-place">Place</label>
+            <select id="add-place" name="place"></select>
+            <label for="add-code">Code</label>
+            <input id="add-code" name="code" placeholder="LZ-7K4Q-9MXT" maxlength="16" autocomplete="off" />
+            <label for="add-sought">For</label>
+            <input id="add-sought" name="sought" maxlength="120" autocomplete="off" />
+            <button type="submit">Add</button>
+          </form>
+        </details>
+      </section>
+
+      <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Or tell our assistant, in your own words</h2>
+        <p>
+          Write as you would to a friend, in any language: "I can't find my grandmother Lupe, she is about 70
+          and lives in Aragón". It asks the places for you and can leave requests in each place's own window.
+        </p>
+        <p class="assistant-note">
+          Your messages go to the AI model in the settings below (paid by this site unless you add your own
+          key). Your name and phone are typed only in each place's own window and never go to the AI.
+        </p>
+        <p id="assistant-status" role="status">
+          Connecting the assistant… If this message stays, the assistant could not load. The search form above
+          works without it.
+        </p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="how-heading">
+        <h2 id="how-heading">How Lazo protects the people you are looking for</h2>
+        <ul class="principles">
+          <li>
+            <strong>No central list.</strong> Each place keeps its own list on its own site. There is no
+            database to leak, sell or shut down.
+          </li>
+          <li>
+            <strong>The person decides.</strong> Staff ask them first. They can answer, say only that they are
+            safe, or stay unseen.
+          </li>
+          <li>
+            <strong>Children are never shown.</strong> A child is reunited through staff, who check the family
+            first.
+          </li>
+          <li>
+            <strong>Answers are signed.</strong> Each place signs its answers; this page checks the signature
+            against the key it knows for that place.
+          </li>
+          <li>
+            <strong>Your contact stays out of the AI.</strong> You type it only in the place's own window.
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="places-heading">
+        <h2 id="places-heading">Places this desk asks (<span id="place-count">0</span>)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Place</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Area</th>
+              <th scope="col">Pinned key</th>
+            </tr>
+          </thead>
+          <tbody id="places"></tbody>
+        </table>
+        <p class="muted">
+          Any open agentic website can ask these places too. Directory:
+          <a href="directory.json">directory.json</a> · agent network:
+          <a href="agent-manifest.json">agent-manifest.json</a>.
+        </p>
+      </section>
+    </main>
+    <footer class="site-footer"><p>Lazo is open source (Apache-2.0). Demo places are fictional.</p></footer>
+  </body>
+</html>

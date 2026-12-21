@@ -6,7 +6,7 @@ design, impact, idea (equal weight). Video < 2 min, narrated by the user (not AI
 materials in **English**; chat with the user in Spanish.
 
 Lazo: family reunification after disasters. Each shelter/hospital publishes its own agent network
-(Shelter Kit, `apps/shelter`); the family desk (`apps/desk`, iteration 3) asks them all. Read
+(Shelter Kit, `apps/shelter`); the family desk (`apps/desk`) asks them all. Read
 `README.md`, `docs/ARCHITECTURE.md` and `docs/adr/` first.
 
 ## Rules
@@ -29,12 +29,19 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - **Shelter site (ADR 0007):** the page must work with no model; page forms and agent actions share `App.page`.
   The contact form is `leave_request`'s confirmation (`PendingContact`); site code never parses HTML.
   `/api/check` stays POST (privacy) — its Stage 1 WARN is accepted.
-- Ports: 7330 (desk), 7331–7334 (demo shelters), 7339 (E2E).
+- **Model router (ADR 0008):** `@lazo/llm-proxy` decides model, effort and token cap; never pass provider
+  bodies on; refusals are short plain text. It is mounted before any small JSON body parser.
+- **Desk (ADR 0009):** every place contact goes through the consent card (`askToContact`) or the runtime's;
+  every answer through `checkAnswer`. Nothing about families is stored server-side. No COOP header on any
+  site (opener links). zod `jitless` is set in `@lazo/protocol` before any schema.
+- After changing `directory/*.json` or a place's key: `pnpm --filter @lazo/desk pin` then rebuild the desk.
+- Ports: 7330 (desk), 7331–7333 (demo places), 7336–7339 (E2E stack).
 
 ## Commands (from the root)
 
 - `pnpm check` (types + lint + format + tests) · `pnpm demo` (terminal walkthrough)
-- `pnpm dev:shelters` (3 shelters on 7331–7333, passcode `dev-passcode-123`) · `pnpm e2e` (Playwright + axe on 7339)
+- `pnpm dev` (3 places on 7331–7333 + desk on 7330; pins keys; passcode from .env or `dev-passcode-123`) · `pnpm dev:shelters` (places only)
+- `pnpm e2e` (Playwright + axe; own stack `scripts/e2e-stack.mjs`: desk 7336, places 7337–7339, temp data, no model)
 - `pnpm conformance <url> [--local-site --scripted-only]` (judges' Stage 1 check; finds Chrome itself)
 - `pnpm --filter @lazo/shelter build:site --all` → `apps/shelter/dist/sites/<id>/` (templates in `apps/shelter/site/`;
   `LAZO_DESK_ORIGINS` = origins allowed to open `leave_request`'s window)

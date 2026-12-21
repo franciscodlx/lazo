@@ -1,0 +1,26 @@
+{
+  "name": "@lazo/site-host",
+  "version": "0.1.0",
+  "description": "Serves an open agentic website's published files with the hosting rules of the agentify-website skill: CORS on the public agent files only, the sandbox worker's CSP, a strict page CSP with Trusted Types, and a bridge any agentic site may frame.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/supertest": "7.2.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "supertest": "7.3.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,164 @@
+import express from 'express';
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { llmRouter, prepareCompletion, type ProxyOptions } from '../src/index.ts';
+
+const POLICY = {
+  model: 'muse-spark-1.3',
+  maxCompletionTokens: 1000,
+  reasoningEffort: 'low' as const,
+  maxMessages: 4,
+  maxTools: 2,
+};
+const CHAT = {
+  model: 'gpt-5-expensive',
+  stream: true,
+  messages: [{ role: 'user', content: 'hola' }],
+  max_tokens: 99999,
+  user: 'x',
+};
+
+describe('prepareCompletion', () => {
+  it('pins the model, caps tokens, sets the effort and drops unknown fields', () => {
+    const prepared = prepareCompletion(CHAT, POLICY);
+    expect(prepared).toEqual({
+      ok: true,
+      body: {
+        model: 'muse-spark-1.3',
+        stream: true,
+        messages: CHAT.messages,
+        max_completion_tokens: 1000,
+        reasoning_effort: 'low',
+      },
+    });
+  });
+
+  it('keeps a smaller token request and the tool fields', () => {
+    const tools = [{ type: 'function', function: { name: 'a' } }];
+    const prepared = prepareCompletion(
+      { messages: [{}], max_completion_tokens: 300, tools, tool_choice: 'auto' },
+      POLICY,
+    );
+    expect(prepared.ok && prepared.body).toMatchObject({
+      max_completion_tokens: 300,
+      tools,
+      tool_choice: 'auto',
+    });
+    expect(prepareCompletion({ messages: [{}] }, { ...POLICY, reasoningEffort: undefined })).toMatchObject({
+      ok: true,
+      body: { max_completion_tokens: 1000 },
+    });
+  });
+
+  it('refuses what is not a chat, too long, or with too many tools', () => {
+    expect(prepareCompletion('x', POLICY).ok).toBe(false);
+    expect(prepareCompletion([], POLICY).ok).toBe(false);
+    expect(prepareCompletion({ messages: [] }, POLICY).ok).toBe(false);
+    expect(prepareCompletion({ messages: [1, 2, 3, 4, 5] }, POLICY)).toMatchObject({
+      ok: false,
+      reason: /Start a new chat/,
+    });
+    expect(prepareCompletion({ messages: [1], tools: [1, 2, 3] }, POLICY).ok).toBe(false);
+    expect(prepareCompletion({ messages: [1], tools: 'x' }, POLICY).ok).toBe(false);
+  });
+});
+
+function app(options: Partial<ProxyOptions> & { fetch: typeof fetch }) {
+  const server = express();
+  server.use(
+    '/api/llm/v1',
+    llmRouter({ upstream: 'https://api.example/v1/', apiKey: 'secret-key', policy: POLICY, ...options }),
+  );
+  return server;
+}
+
+function sse(): Response {
+  return new Response('data: {"choices":[{"delta":{"content":"hi"}}]}\n\ndata: [DONE]\n\n', {
+    status: 200,
+    headers: { 'content-type': 'text/event-stream' },
+  });
+}
+
+describe('llmRouter', () => {
+  it('adds the site key, sends the prepared body and streams the answer back', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fake = ((url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return Promise.resolve(sse());
+    }) as unknown as typeof fetch;
+
+    const res = await request(app({ fetch: fake }))
+      .post('/api/llm/v1/chat/completions')
+      .set('Authorization', 'Bearer visitor')
+      .send(CHAT)
+      .expect(200);
+
+    expect(res.headers['content-type']).toMatch(/event-stream/);
+    expect(res.text).toContain('[DONE]');
+    expect(calls[0]?.url).toBe('https://api.example/v1/chat/completions');
+    expect((calls[0]?.init.headers as Record<string, string>)['Authorization']).toBe('Bearer secret-key');
+    expect(JSON.parse(calls[0]?.init.body as string)).toMatchObject({
+      model: 'muse-spark-1.3',
+      max_completion_tokens: 1000,
+    });
+  });
+
+  it('lists only the site model', async () => {
+    const res = await request(app({ fetch: fetch }))
+      .get('/api/llm/v1/models')
+      .expect(200);
+    expect((res.body as { data: { id: string }[] }).data.map((m) => m.id)).toEqual(['muse-spark-1.3']);
+  });
+
+  it('answers in plain text when off, refused, limited or failing, without the provider body', async () => {
+    const never = (() => Promise.reject(new Error('should not call'))) as unknown as typeof fetch;
+    const off = await request(app({ fetch: never, apiKey: undefined }))
+      .post('/api/llm/v1/chat/completions')
+      .send(CHAT)
+      .expect(503);
+    expect(off.text).toMatch(/add your own key/);
+    expect(off.headers['content-type']).toMatch(/text\/plain/);
+
+    await request(app({ fetch: never }))
+      .post('/api/llm/v1/chat/completions')
+      .send({ messages: [] })
+      .expect(400);
+
+    const leaky = (() =>
+      Promise.resolve(new Response('secret-key leaked', { status: 500 }))) as unknown as typeof fetch;
+    const down = await request(app({ fetch: leaky }))
+      .post('/api/llm/v1/chat/completions')
+      .send(CHAT)
+      .expect(502);
+    expect(down.text).not.toContain('secret');
+
+    const busy = (() => Promise.resolve(new Response('', { status: 429 }))) as unknown as typeof fetch;
+    await request(app({ fetch: busy }))
+      .post('/api/llm/v1/chat/completions')
+      .send(CHAT)
+      .expect(429);
+
+    const broken = (() => Promise.reject(new Error('network'))) as unknown as typeof fetch;
+    await request(app({ fetch: broken }))
+      .post('/api/llm/v1/chat/completions')
+      .send(CHAT)
+      .expect(502);
+  });
+
+  it('limits each visitor per minute and the whole site per day', async () => {
+    let t = Date.UTC(2027, 0, 5, 10);
+    const ok = (() => Promise.resolve(sse())) as unknown as typeof fetch;
+    const server = app({ fetch: ok, perMinute: 2, perDay: 3, now: () => t });
+    const post = () => request(server).post('/api/llm/v1/chat/completions').send(CHAT);
+
+    expect((await post()).status).toBe(200);
+    expect((await post()).status).toBe(200);
+    expect((await post()).text).toMatch(/Too many messages/);
+    t += 60_000;
+    expect((await post()).status).toBe(200);
+    t += 60_000;
+    expect((await post()).text).toMatch(/allowance on this site is used up/);
+    t += 24 * 60 * 60_000;
+    expect((await post()).status).toBe(200);
+  });
+});

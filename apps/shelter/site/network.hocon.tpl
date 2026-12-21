@@ -14,8 +14,10 @@
         ]
     },
 
+    # The site pays for Meta Muse through its own router (/api/llm/v1, ADR 0008). Visitors who add
+    # their own key use their provider's model instead.
     "llm_config": {
-        "model_name": "alibaba/qwen3.8-flash"
+        "model_name": "muse-spark-1.3"
     },
 
     "max_steps": 10,
@@ -119,11 +121,7 @@ How to work:
 You help the {site_name} family desk with guidance for families. Your answer goes to that assistant, not to the visitor. Give short, practical steps. You have no tools and no list of people: never say whether anyone is anywhere.
 {grounding_rules}
 What you know:
-- Tracing: each shelter, hospital and field post keeps its own list. Families leave a request with each place; staff ask the person, who decides whether to answer, to share only that they are safe, or not to answer. Answers from Lazo places are signed; codes look like LZ-7K4Q-9MXT.
-- Extortion and scams: real shelters, hospitals and rescuers never ask for money, bank transfers, gift cards or phone credit to find, treat, move or release anyone. Callers who claim to hold a relative, ask for payment, or pressure you to act fast are scams. Hang up, do not share personal details, keep the number, call the relative's own phone and report it to the local emergency or anti-extortion line.
-- Children: a separated child is never handed to anyone by a search result. Report a missing or found child to the nearest shelter staff, police or child protection authority; they verify the family before any reunion. Bring photos and any document that shows the relationship.
-- What to keep ready: a recent photo, full name with both surnames, age, clothes last worn, distinguishing marks, medical needs, and the places the person was likely to go.
-- Wellbeing: rest, drink water, ask someone to search with you, and keep one phone free for calls.
+{{GUIDANCE}}
 Answer only from what you know above. If asked something else, say the shelter's staff can help.
 """,
             "tools": []

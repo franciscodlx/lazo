@@ -1,0 +1,8 @@
+{
+  "name": "End-to-end tests",
+  "places": [
+    { "origin": "http://localhost:7337", "network": "albergue_norte" },
+    { "origin": "http://localhost:7338", "network": "hospital_sur" },
+    { "origin": "http://localhost:7339", "network": "puesto_xochimilco" }
+  ]
+}

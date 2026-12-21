@@ -40,6 +40,7 @@ function render(template: string, config: ShelterConfig): string {
     THEME: config.theme,
     KIND: KIND_LABEL[config.kind],
     KIND_WORD: KIND_WORD[config.kind],
+    GUIDANCE: readFileSync(join(repoRoot, 'docs/guidance/family-guide.txt'), 'utf8').trim(),
   };
   return template.replace(/\{\{([A-Z_]+)\}\}/g, (match, key: string) => {
     const value = values[key];
@@ -50,13 +51,14 @@ function render(template: string, config: ShelterConfig): string {
 
 /** Names go into HTML, JSON and HOCON: none of them may break out of their string. */
 function escapeFor(_template: string, value: string): string {
-  if (/["\\<>{}]/.test(value)) throw new Error(`Refusing a value with markup or quotes: ${value}`);
+  if (/["\\<>{}]/.test(value))
+    throw new Error(`Refusing a value with markup or quotes: ${value.slice(0, 60)}`);
   return value;
 }
 
 export async function buildSite(id: string): Promise<string> {
   const config = loadShelterConfig(join(appRoot, 'shelters', `${id}.json`));
-  const out = join(appRoot, 'dist/sites', id);
+  const out = join(resolve(process.env['SITES_DIR'] ?? join(appRoot, 'dist/sites')), id);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, 'bridge'), { recursive: true });
 

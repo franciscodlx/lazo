@@ -4,8 +4,7 @@
  */
 import type { MatchReason } from '@lazo/match';
 import { ApiError, call, type ShelterInfo } from './lib/api.ts';
-import { explainReasons } from './lib/describe.ts';
-import { byId, el, field, formById } from './lib/dom.ts';
+import { byId, el, explainReasons, field, formById } from '@lazo/web-kit';
 
 interface WireAge {
   years?: number;
@@ -70,8 +69,7 @@ function personText(person: Person): string {
 
 async function signedIn(): Promise<boolean> {
   try {
-    await call('GET', '/api/staff/session');
-    return true;
+    return (await call<{ signedIn: boolean }>('GET', '/api/staff/session')).signedIn;
   } catch {
     return false;
   }

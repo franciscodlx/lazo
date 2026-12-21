@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
+import { serveSite } from '@lazo/site-host';
 import type { CheckPerson } from '../../application/check-person.ts';
 import type {
   CorrectResident,
@@ -20,7 +21,6 @@ import { queueItemDto, residentDto } from './dto.ts';
 import { RateLimiter } from './rate-limit.ts';
 import { AnswerSchema, FactsSchema, LeaveRequestSchema, ResidentInputSchema, toPerson } from './schemas.ts';
 import { readCookie, SESSION_COOKIE, type StaffSessions } from './staff-session.ts';
-import { serveSite } from './site.ts';
 
 /** The use cases the HTTP layer drives. `main` supplies them (see `shelterContainer`). */
 export interface ShelterUseCases {
@@ -49,6 +49,8 @@ export interface AppOptions {
   readonly trustProxy?: boolean;
   readonly secureCookies?: boolean;
   readonly limits?: { check: number; status: number; requests: number };
+  /** The site-funded model router (llm_router.base_url), mounted at /api/llm/v1 (ADR 0008). */
+  readonly llm?: express.Router;
 }
 
 const MINUTE = 60_000;
@@ -70,8 +72,13 @@ export function createApp(options: AppOptions): express.Express {
       frameguard: false,
       crossOriginResourcePolicy: false,
       crossOriginEmbedderPolicy: false,
+      // Partner write windows and the desk hand-off talk through window.opener across origins;
+      // helmet's default COOP (same-origin) would cut that link.
+      crossOriginOpenerPolicy: false,
     }),
   );
+  // The model router takes whole conversations, so it parses its own (larger) bodies first.
+  if (options.llm !== undefined) app.use('/api/llm/v1', options.llm);
   app.use(express.json({ limit: '16kb' }));
 
   // --- Public API: any agentic site, any origin (no cookies, no credentials) -------------------
@@ -178,15 +185,16 @@ export function createApp(options: AppOptions): express.Express {
     });
     res.json({ signedIn: true });
   });
+  // Asking "am I signed in?" is not an error: the console starts with it.
+  staff.get('/session', (req, res) => {
+    res.json({ signedIn: sessions.isValid(readCookie(req.get('cookie'), SESSION_COOKIE)) });
+  });
   staff.use((req, res, next) => {
     if (sessions.isValid(readCookie(req.get('cookie'), SESSION_COOKIE))) {
       next();
       return;
     }
     res.status(401).json({ error: 'sign_in_required' });
-  });
-  staff.get('/session', (_req, res) => {
-    res.json({ signedIn: true });
   });
   staff.delete('/session', (req, res) => {
     sessions.signOut(readCookie(req.get('cookie'), SESSION_COOKIE));
