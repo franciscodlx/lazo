@@ -1,7 +1,7 @@
 # CLAUDE.md — Lazo
 
 Open Agentic Web Challenge (Cognizant / Devpost). Deadline **2027-01-11 16:00 UTC** (10:00 CST).
-Stage 1 = pass/fail `vendor/conformance/check_site.mjs` on the public URL; Stage 2 = technology,
+Stage 1 = pass/fail `vendor/agentic-web/conformance/check_site.mjs` on the public URL; Stage 2 = technology,
 design, impact, idea (equal weight). Video < 2 min, narrated by the user (not AI). All submission
 materials in **English**; chat with the user in Spanish.
 
@@ -24,11 +24,19 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - **Signatures (ADR 0004):** every public answer is a `SignedEnvelope`; verify against pinned keys.
 - **Contacts (ADR 0006):** family contact only in the shelter's own window; resident reply only
   as `sly_data`. Never put names, phones or codes in a partner request.
-- **Runtime:** `vendor/agentify-website/runtime` is copied into sites unchanged. Do not edit it,
+- **Runtime:** `vendor/agentic-web/skills/agentify-website/runtime` is copied into sites unchanged. Do not edit it,
   the build's generated files, or `*.network.json` by hand (rebuild from `.hocon`).
+- **Shelter site (ADR 0007):** the page must work with no model; page forms and agent actions share `App.page`.
+  The contact form is `leave_request`'s confirmation (`PendingContact`); site code never parses HTML.
+  `/api/check` stays POST (privacy) — its Stage 1 WARN is accepted.
 - Ports: 7330 (desk), 7331–7334 (demo shelters), 7339 (E2E).
 
 ## Commands (from the root)
 
 - `pnpm check` (types + lint + format + tests) · `pnpm demo` (terminal walkthrough)
+- `pnpm dev:shelters` (3 shelters on 7331–7333, passcode `dev-passcode-123`) · `pnpm e2e` (Playwright + axe on 7339)
+- `pnpm conformance <url> [--local-site --scripted-only]` (judges' Stage 1 check; finds Chrome itself)
+- `pnpm --filter @lazo/shelter build:site --all` → `apps/shelter/dist/sites/<id>/` (templates in `apps/shelter/site/`;
+  `LAZO_DESK_ORIGINS` = origins allowed to open `leave_request`'s window)
+- `STAFF_PASSCODE=… pnpm --filter @lazo/shelter seed --shelter <id> --url <url>` (fictional demo people)
 - `pnpm --filter @lazo/match test:coverage` (and the same for `protocol`, `shelter`)

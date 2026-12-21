@@ -1,0 +1,16 @@
+{
+  "id": "hospital-sur",
+  "name": "Hospital Comunitario Sur",
+  "kind": "hospital",
+  "locality": "Coyoacán, Mexico City",
+  "operator": "Fictional demo hospital for the Lazo prototype. Not a real place.",
+  "network": "hospital_sur",
+  "theme": "#1f4e79",
+  "facts": {
+    "address": "Emergency entrance, Calz. del Hueso 45 (fictional address)",
+    "hours": "Emergency 24 hours. Family desk 7:00 to 22:00.",
+    "services": ["Emergency care", "Family information desk", "Social work"],
+    "needs": ["Blood donors (type O)", "Wheelchairs on loan"],
+    "doNotBring": ["Food for patients", "Medicines"]
+  }
+}

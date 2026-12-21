@@ -5,3 +5,6 @@ vendor/
 **/.data
 **/playwright-report
 **/test-results
+# Templates with {{PLACEHOLDERS}}, rendered per shelter by scripts/build-site.ts
+apps/shelter/site/static/
+apps/shelter/site/*.tpl*

@@ -31,9 +31,24 @@ Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.
 
 ```shell
 pnpm install
-pnpm demo     # one family, one shelter, in the terminal: what each side sees
-pnpm check    # types, lint, format, tests
+pnpm demo           # one family, one shelter, in the terminal: what each side sees
+pnpm dev:shelters   # three demo shelters on three origins: localhost:7331, :7332, :7333
+pnpm check          # types, lint, format, unit + integration tests
+pnpm e2e            # Playwright + axe (WCAG 2.2 AA), desktop and phone
+pnpm conformance http://localhost:7331/ --local-site --scripted-only   # the judges' Stage 1 check
 ```
+
+With `pnpm dev:shelters` running, add the fictional demo people:
+
+```shell
+for s in albergue-norte:7331 hospital-sur:7332 puesto-xochimilco:7333; do
+  STAFF_PASSCODE=dev-passcode-123 pnpm --filter @lazo/shelter seed --shelter ${s%%:*} --url http://localhost:${s##*:}
+done
+```
+
+Then open http://localhost:7331/ and search for "María Guadalupe Hernández López, 67" (she is
+on the list as "Lupe Hernandes" and chose _ask me first_, so the search says nothing but a request
+reaches her), or "José Ruiz, 40" (findable). Staff console: http://localhost:7331/staff.
 
 Requires Node 22.12+ and pnpm 12.
 

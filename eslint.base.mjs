@@ -23,7 +23,12 @@ export const base = (/** @type {string} */ tsconfigRootDir) =>
     },
     {
       files: ['test/**/*.ts'],
-      rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+      rules: {
+        '@typescript-eslint/no-non-null-assertion': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-argument': 'off',
+      },
     },
     { files: ['**/*.mjs'], ...tseslint.configs.disableTypeChecked },
     prettier,

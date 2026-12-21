@@ -1,4 +1,5 @@
 import type { ShelterKind, SignedEnvelope } from '@lazo/protocol';
+import type { PublicFacts } from '../domain/public-facts.ts';
 import type { Resident } from '../domain/resident.ts';
 import type { TracingRequest } from '../domain/tracing-request.ts';
 
@@ -32,6 +33,11 @@ export interface TracingRequestRepository {
 export interface CandidateRefs {
   issue(residentId: string, now: Date): string;
   resolve(ref: string, now: Date): string | undefined;
+}
+
+export interface PublicFactsRepository {
+  get(): PublicFacts;
+  save(facts: PublicFacts): void;
 }
 
 export interface Clock {

@@ -1,0 +1,75 @@
+/**
+ * Runs one shelter's site: `SHELTER=albergue-norte PORT=7331 node … server.ts`.
+ * Data lives in `$DATA_DIR/<shelter>/` (SQLite + the Ed25519 key); the built site in
+ * `dist/sites/<shelter>/` (see scripts/build-site.ts).
+ */
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { shelterIdentity } from '../application/shelter-info.ts';
+import { loadShelterConfig } from '../infrastructure/config.ts';
+import { loadOrCreateKeys } from '../infrastructure/keys.ts';
+import {
+  openDatabase,
+  SqliteCandidateRefs,
+  SqlitePublicFacts,
+  SqliteResidents,
+  SqliteTracingRequests,
+} from '../infrastructure/sqlite.ts';
+import { cryptoRandom, randomToken, systemClock, uuidIds } from '../infrastructure/system.ts';
+import { createApp } from '../presentation/http/app.ts';
+import { StaffSessions } from '../presentation/http/staff-session.ts';
+import { shelterContainer } from './container.ts';
+
+const appRoot = resolve(import.meta.dirname, '../..');
+const shelterId = process.env['SHELTER'] ?? 'albergue-norte';
+const port = Number(process.env['PORT'] ?? 7331);
+const dataDir = resolve(process.env['DATA_DIR'] ?? join(appRoot, '.data'), shelterId);
+const siteDir = resolve(process.env['SITE_DIR'] ?? join(appRoot, 'dist/sites', shelterId));
+const production = process.env['NODE_ENV'] === 'production';
+
+const config = loadShelterConfig(join(appRoot, 'shelters', `${shelterId}.json`));
+mkdirSync(dataDir, { recursive: true });
+const keys = await loadOrCreateKeys(join(dataDir, 'key.json'));
+const db = openDatabase(join(dataDir, 'shelter.db'));
+const profile = {
+  id: config.id,
+  name: config.name,
+  kind: config.kind,
+  locality: config.locality,
+  operator: config.operator,
+};
+
+const container = shelterContainer(profile, {
+  residents: new SqliteResidents(db),
+  requests: new SqliteTracingRequests(db),
+  refs: new SqliteCandidateRefs(db, randomToken),
+  facts: new SqlitePublicFacts(db, { ...config.facts, updatedAt: new Date(0) }),
+  ids: uuidIds,
+  random: cryptoRandom,
+  clock: systemClock,
+  keys,
+});
+
+const sessions = new StaffSessions(process.env['STAFF_PASSCODE']);
+const app = createApp({
+  useCases: container,
+  identity: shelterIdentity(profile, keys.keyId, keys.publicKey),
+  sessions,
+  siteDir,
+  trustProxy: production,
+  secureCookies: production,
+});
+
+const server = app.listen(port, () => {
+  console.log(`${config.name} on http://localhost:${port} (key ${keys.keyId})`);
+  if (!sessions.enabled) console.log('Staff console off: set STAFF_PASSCODE (8+ characters) to turn it on.');
+});
+
+const stop = () => {
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
+};
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

@@ -1,0 +1,18 @@
+[
+  {
+    "givenNames": "Jimena",
+    "firstSurname": "Vaes",
+    "secondSurname": "Kiroz",
+    "age": { "years": 34 },
+    "sex": "female",
+    "hometown": "Xochimilco",
+    "findability": "open"
+  },
+  {
+    "givenNames": "Iván",
+    "firstSurname": "de la Cruz",
+    "age": { "years": 16 },
+    "sex": "male",
+    "findability": "open"
+  }
+]

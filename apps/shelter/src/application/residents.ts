@@ -79,3 +79,12 @@ export class RecordPresence {
     return ok(updated);
   }
 }
+
+/** Staff see everyone registered, newest first. */
+export class ListResidents {
+  constructor(private readonly residents: ResidentRepository) {}
+
+  execute(): Resident[] {
+    return this.residents.all().sort((a, b) => b.registeredAt.getTime() - a.registeredAt.getTime());
+  }
+}

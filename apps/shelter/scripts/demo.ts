@@ -3,7 +3,12 @@
  */
 import { aboutAge } from '@lazo/match';
 import { generateKeyPair, verify, type PersonQuery } from '@lazo/protocol';
-import { MemoryCandidateRefs, MemoryResidents, MemoryTracingRequests } from '../src/infrastructure/memory.ts';
+import {
+  MemoryCandidateRefs,
+  MemoryPublicFacts,
+  MemoryResidents,
+  MemoryTracingRequests,
+} from '../src/infrastructure/memory.ts';
 import { cryptoRandom, randomToken, systemClock, uuidIds } from '../src/infrastructure/system.ts';
 import { shelterContainer } from '../src/main/container.ts';
 
@@ -25,6 +30,14 @@ const shelter = shelterContainer(
   },
   {
     residents: new MemoryResidents(),
+    facts: new MemoryPublicFacts({
+      address: 'Demo',
+      hours: '24h',
+      services: [],
+      needs: [],
+      doNotBring: [],
+      updatedAt: new Date(),
+    }),
     requests: new MemoryTracingRequests(),
     refs: new MemoryCandidateRefs(randomToken),
     ids: uuidIds,

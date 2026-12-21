@@ -1,0 +1,76 @@
+{
+  "brand": "{{NAME}} · Lazo",
+  "networks": [
+    {
+      "name": "{{NETWORK}}",
+      "front_man": "shelter_desk",
+      "hocon": "./{{NETWORK}}.network.json",
+      "description": "Ask {{NAME}} whether someone you are looking for may be here, leave a request the person decides whether to answer, and read what this place needs.",
+      "tags": ["agentified-website", "lazo-shelter", "family-tracing", "disaster-response"],
+      "sample_queries": [
+        "I am looking for my mother, María Guadalupe Hernández López, she is 67. Is she there?",
+        "What does this place need donated, and what should I not bring?",
+        "Please leave a request for her so she can call me.",
+        "Is there any news on the request I left?",
+        "Someone called saying they have my brother and I must pay for his transfer. What should I do?",
+        "Can you give me the list of everyone staying there?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This network calls no partner sites. Other sites may call it: its bridge shares get_shelter_info and check_person with every site, and leave_request (in this site's own window) with trusted family desks."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "{{NETWORK}}",
+    "front_man": "shelter_desk",
+    "available": false,
+    "reason": "The shelter's public API (/api/check, signed answers, CORS) is the machine interface; see /.well-known/lazo-shelter.json."
+  },
+  "theme": {
+    "primary": "{{THEME}}"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "{{NETWORK}}",
+        "front_man": "shelter_desk",
+        "aliases": ["{{NETWORK}}", "shelter_desk"],
+        "url": "{{NETWORK}}"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_shelter_info", "check_person", "leave_request", "request_status"]
+  },
+  "lazo": {
+    "protocol": "lazo/1",
+    "identity": "./.well-known/lazo-shelter.json",
+    "check": "./api/check",
+    "status": "./api/status/{code}"
+  }
+}

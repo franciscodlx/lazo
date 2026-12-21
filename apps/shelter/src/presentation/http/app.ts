@@ -1,0 +1,316 @@
+import express, { type NextFunction, type Request, type Response } from 'express';
+import helmet from 'helmet';
+import type { CheckPerson } from '../../application/check-person.ts';
+import type {
+  CorrectResident,
+  ListResidents,
+  RecordPresence,
+  RegisterResident,
+} from '../../application/residents.ts';
+import type { GetShelterInfo, UpdatePublicFacts } from '../../application/shelter-info.ts';
+import type {
+  AskResidentAboutRequest,
+  CloseTracingRequest,
+  ListOpenRequests,
+  RecordResidentAnswer,
+} from '../../application/staff-queue.ts';
+import type { GetTracingStatus, LeaveTracingRequest } from '../../application/tracing.ts';
+import type { Resident } from '../../domain/resident.ts';
+import { queueItemDto, residentDto } from './dto.ts';
+import { RateLimiter } from './rate-limit.ts';
+import { AnswerSchema, FactsSchema, LeaveRequestSchema, ResidentInputSchema, toPerson } from './schemas.ts';
+import { readCookie, SESSION_COOKIE, type StaffSessions } from './staff-session.ts';
+import { serveSite } from './site.ts';
+
+/** The use cases the HTTP layer drives. `main` supplies them (see `shelterContainer`). */
+export interface ShelterUseCases {
+  readonly shelterInfo: GetShelterInfo;
+  readonly updateFacts: UpdatePublicFacts;
+  readonly checkPerson: CheckPerson;
+  readonly leaveRequest: LeaveTracingRequest;
+  readonly tracingStatus: GetTracingStatus;
+  readonly registerResident: RegisterResident;
+  readonly correctResident: CorrectResident;
+  readonly recordPresence: RecordPresence;
+  readonly listResidents: ListResidents;
+  readonly openRequests: ListOpenRequests;
+  readonly askResident: AskResidentAboutRequest;
+  readonly recordAnswer: RecordResidentAnswer;
+  readonly closeRequest: CloseTracingRequest;
+}
+
+export interface AppOptions {
+  readonly useCases: ShelterUseCases;
+  readonly identity: object;
+  readonly sessions: StaffSessions;
+  /** The built site for this shelter (see scripts/build-site.ts). */
+  readonly siteDir: string;
+  /** Trust X-Forwarded-For from one proxy hop (Cloudflare tunnel in production). */
+  readonly trustProxy?: boolean;
+  readonly secureCookies?: boolean;
+  readonly limits?: { check: number; status: number; requests: number };
+}
+
+const MINUTE = 60_000;
+
+export function createApp(options: AppOptions): express.Express {
+  const { useCases: uc, sessions } = options;
+  const limits = options.limits ?? { check: 30, status: 30, requests: 5 };
+  const checkLimiter = new RateLimiter(limits.check, MINUTE);
+  const statusLimiter = new RateLimiter(limits.status, MINUTE);
+  const requestLimiter = new RateLimiter(limits.requests, 10 * MINUTE);
+
+  const app = express();
+  app.disable('x-powered-by');
+  if (options.trustProxy === true) app.set('trust proxy', 1);
+  app.use(
+    helmet({
+      // Pages set their own CSP in site.ts; the bridge must be frameable by any agentic site.
+      contentSecurityPolicy: false,
+      frameguard: false,
+      crossOriginResourcePolicy: false,
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
+  app.use(express.json({ limit: '16kb' }));
+
+  // --- Public API: any agentic site, any origin (no cookies, no credentials) -------------------
+  const cors = (req: Request, res: Response, next: NextFunction) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    res.set('Access-Control-Max-Age', '600');
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  };
+  const limited = (limiter: RateLimiter) => (req: Request, res: Response, next: NextFunction) => {
+    if (limiter.take(req.ip ?? 'unknown')) {
+      next();
+      return;
+    }
+    res
+      .status(429)
+      .type('text/plain')
+      .send('Too many requests from this connection. Please wait a minute and try again.');
+  };
+
+  app.get('/healthz', (_req, res) => {
+    res.json({ ok: true });
+  });
+  app.get('/.well-known/lazo-shelter.json', cors, (_req, res) => {
+    res.json(options.identity);
+  });
+  app.get('/api/info', cors, (_req, res) => {
+    res.json(uc.shelterInfo.execute());
+  });
+  app.options('/api/check', cors);
+  app.options('/api/status/:code', cors);
+  app.post('/api/check', cors, limited(checkLimiter), async (req, res) => {
+    const answer = await uc.checkPerson.execute(req.body);
+    if (!answer.ok) {
+      res.status(400).json({ error: answer.error });
+      return;
+    }
+    res.json(answer.value);
+  });
+  app.get('/api/status/:code', cors, limited(statusLimiter), async (req, res) => {
+    const status = await uc.tracingStatus.execute(String(req.params['code']));
+    if (!status.ok) {
+      res.status(status.error === 'not_found' ? 404 : 400).json({ error: status.error });
+      return;
+    }
+    res.json(status.value);
+  });
+
+  // --- Same-origin calls: the shelter's own pages and its bridge window. A cross-site form post
+  // carries a foreign Origin and is refused; bodies must be JSON, which forms cannot send. ------
+  const sameOrigin = (req: Request, res: Response, next: NextFunction) => {
+    const origin = req.get('origin');
+    if (origin !== undefined && origin !== `${req.protocol}://${req.get('host') ?? ''}`) {
+      res.status(403).json({ error: 'cross_origin' });
+      return;
+    }
+    const hasBody = Number(req.get('content-length') ?? 0) > 0 || req.get('transfer-encoding') !== undefined;
+    if (hasBody && !req.is('application/json')) {
+      res.status(415).json({ error: 'json_required' });
+      return;
+    }
+    next();
+  };
+
+  app.post('/api/requests', sameOrigin, limited(requestLimiter), async (req, res) => {
+    const parsed = LeaveRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'invalid_request' });
+      return;
+    }
+    const left = await uc.leaveRequest.execute({
+      query: parsed.data.query,
+      ref: parsed.data.ref,
+      seeker: parsed.data.seeker,
+    });
+    if (!left.ok) {
+      res.status(400).json({ error: left.error });
+      return;
+    }
+    res.status(201).json(left.value);
+  });
+
+  // --- Staff console --------------------------------------------------------------------------
+  const staff = express.Router();
+  staff.use(sameOrigin);
+  staff.post('/session', (req, res) => {
+    const body = req.body as { passcode?: unknown };
+    const token = typeof body.passcode === 'string' ? sessions.signIn(body.passcode) : undefined;
+    if (token === undefined) {
+      res.status(401).json({ error: sessions.enabled ? 'wrong_passcode' : 'staff_disabled' });
+      return;
+    }
+    res.cookie(SESSION_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: options.secureCookies === true,
+      path: '/api/staff',
+      maxAge: 12 * 60 * MINUTE,
+    });
+    res.json({ signedIn: true });
+  });
+  staff.use((req, res, next) => {
+    if (sessions.isValid(readCookie(req.get('cookie'), SESSION_COOKIE))) {
+      next();
+      return;
+    }
+    res.status(401).json({ error: 'sign_in_required' });
+  });
+  staff.get('/session', (_req, res) => {
+    res.json({ signedIn: true });
+  });
+  staff.delete('/session', (req, res) => {
+    sessions.signOut(readCookie(req.get('cookie'), SESSION_COOKIE));
+    res.clearCookie(SESSION_COOKIE, { path: '/api/staff' });
+    res.json({ signedIn: false });
+  });
+
+  staff.get('/residents', (_req, res) => {
+    res.json(uc.listResidents.execute().map(residentDto));
+  });
+  staff.post('/residents', (req, res) => {
+    const parsed = ResidentInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'invalid_resident' });
+      return;
+    }
+    const made = uc.registerResident.execute({
+      person: toPerson(parsed.data),
+      findability: parsed.data.findability,
+    });
+    if (!made.ok) {
+      res.status(400).json({ error: made.error });
+      return;
+    }
+    res
+      .status(201)
+      .json({ resident: residentDto(made.value.resident), lookingForThem: made.value.lookingForThem });
+  });
+  staff.put('/residents/:id', (req, res) => {
+    const parsed = ResidentInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'invalid_resident' });
+      return;
+    }
+    const made = uc.correctResident.execute(req.params.id, {
+      person: toPerson(parsed.data),
+      findability: parsed.data.findability,
+    });
+    if (!made.ok) {
+      res.status(made.error === 'not_found' ? 404 : 400).json({ error: made.error });
+      return;
+    }
+    res.json({ resident: residentDto(made.value.resident), lookingForThem: made.value.lookingForThem });
+  });
+  staff.post('/residents/:id/presence', (req, res) => {
+    const presence = (req.body as { presence?: unknown }).presence;
+    if (presence !== 'present' && presence !== 'transferred' && presence !== 'left') {
+      res.status(400).json({ error: 'invalid_presence' });
+      return;
+    }
+    const updated = uc.recordPresence.execute(req.params.id, presence);
+    if (!updated.ok) {
+      res.status(404).json({ error: updated.error });
+      return;
+    }
+    res.json(residentDto(updated.value));
+  });
+
+  staff.get('/requests', (_req, res) => {
+    const residents = new Map<string, Resident>(uc.listResidents.execute().map((r) => [r.id, r]));
+    res.json(uc.openRequests.execute().map((item) => queueItemDto(item, residents)));
+  });
+  staff.post('/requests/:id/ask', (req, res) => {
+    const residentId = (req.body as { residentId?: unknown }).residentId;
+    if (typeof residentId !== 'string') {
+      res.status(400).json({ error: 'invalid_resident' });
+      return;
+    }
+    const asked = uc.askResident.execute(req.params.id, residentId);
+    if (!asked.ok) {
+      res.status(asked.error.endsWith('not_found') ? 404 : 409).json({ error: asked.error });
+      return;
+    }
+    res.json({ state: asked.value.state });
+  });
+  staff.post('/requests/:id/answer', (req, res) => {
+    const parsed = AnswerSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'invalid_answer' });
+      return;
+    }
+    const answered = uc.recordAnswer.execute(req.params.id, parsed.data);
+    if (!answered.ok) {
+      res.status(answered.error === 'request_not_found' ? 404 : 409).json({ error: answered.error });
+      return;
+    }
+    res.json({ state: answered.value.state });
+  });
+  staff.post('/requests/:id/close', (req, res) => {
+    const closed = uc.closeRequest.execute(req.params.id);
+    if (!closed.ok) {
+      res.status(404).json({ error: closed.error });
+      return;
+    }
+    res.json({ state: closed.value.state });
+  });
+  staff.put('/facts', (req, res) => {
+    const parsed = FactsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'invalid_facts' });
+      return;
+    }
+    const updated = uc.updateFacts.execute(parsed.data);
+    if (!updated.ok) {
+      res.status(400).json({ error: updated.error });
+      return;
+    }
+    res.json(uc.shelterInfo.execute());
+  });
+  app.use('/api/staff', staff);
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'not_found' });
+  });
+
+  serveSite(app, options.siteDir);
+
+  // Last: unexpected errors never leak details.
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status = (error as { status?: number }).status;
+    if (status === 400 || status === 413) {
+      res.status(status).json({ error: 'bad_request' });
+      return;
+    }
+    res.status(500).json({ error: 'internal' });
+  });
+  return app;
+}

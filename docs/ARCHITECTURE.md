@@ -40,11 +40,29 @@ application/     Use cases (CheckPerson, LeaveTracingRequest, GetTracingStatus, 
                  CorrectResident, RecordPresence, ListOpenRequests, AskResidentAboutRequest,
                  RecordResidentAnswer, CloseTracingRequest) and the ports they need.
 infrastructure/  Adapters: memory (tests, demo), SQLite (iteration 2), Ed25519 signer, clock, ids.
-presentation/    HTTP API and the published agentic site (iteration 2).
+presentation/    HTTP API: public (CORS, signed, rate-limited), same-origin requests, staff console
+                 (passcode cookie), static site with the skill's hosting headers and a strict CSP.
 main/            Composition root (`shelterContainer`) and the server entry point.
 ```
 
 ESLint forbids imports that point outwards (`eslint.config.mjs`).
+
+## Shelter site (`apps/shelter/site`, ADR 0007)
+
+```
+static/            index.html (public page), staff.html, styles.css — {{PLACEHOLDERS}} per shelter
+network.hocon.tpl  two agents: shelter_desk (4 website actions) + family_guide
+agent-manifest.tpl.json
+src/page.ts        the page's own forms (no AI needed)
+src/site.ts        boots the reference runtime; leave_request's confirmation = the contact form
+src/site-actions.ts  get_shelter_info, check_person, leave_request, request_status
+src/bridge/        what other agentic sites get: two reads for "*", leave_request in a window
+src/staff.ts       staff console
+```
+
+`scripts/build-site.ts` renders a shelter from `shelters/<id>.json`, bundles with esbuild (shared
+chunks, so the page and the actions share one `App.page`), copies the runtime unchanged and runs
+the challenge's `build_network.mjs`.
 
 ## What each party sees
 

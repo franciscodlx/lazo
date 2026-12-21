@@ -1,4 +1,10 @@
-import type { CandidateRefs, ResidentRepository, TracingRequestRepository } from '../application/ports.ts';
+import type {
+  CandidateRefs,
+  PublicFactsRepository,
+  ResidentRepository,
+  TracingRequestRepository,
+} from '../application/ports.ts';
+import type { PublicFacts } from '../domain/public-facts.ts';
 import type { Resident } from '../domain/resident.ts';
 import { isOpen, type TracingRequest } from '../domain/tracing-request.ts';
 
@@ -61,5 +67,17 @@ export class MemoryCandidateRefs implements CandidateRefs {
 
   private forgetExpired(now: Date): void {
     for (const [ref, entry] of this.refs) if (entry.expiresAt <= now.getTime()) this.refs.delete(ref);
+  }
+}
+
+export class MemoryPublicFacts implements PublicFactsRepository {
+  constructor(private facts: PublicFacts) {}
+
+  get(): PublicFacts {
+    return this.facts;
+  }
+
+  save(facts: PublicFacts): void {
+    this.facts = facts;
   }
 }

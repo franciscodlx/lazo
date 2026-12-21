@@ -1,0 +1,64 @@
+import { z } from 'zod';
+import { AgeSchema, toAge } from '@lazo/protocol';
+import type { PersonDescriptor } from '@lazo/match';
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => (value === undefined || value.length === 0 ? undefined : value));
+
+/** A person as staff register them: only the given name is required ("Unknown woman"). */
+export const ResidentInputSchema = z
+  .object({
+    givenNames: z.string().trim().min(1).max(60),
+    firstSurname: optionalText(60),
+    secondSurname: optionalText(60),
+    age: AgeSchema.optional(),
+    sex: z.enum(['female', 'male']).optional(),
+    hometown: optionalText(60),
+    findability: z.enum(['open', 'ask_first', 'hidden']),
+  })
+  .strict();
+
+export function toPerson(input: z.infer<typeof ResidentInputSchema>): PersonDescriptor {
+  return {
+    givenNames: input.givenNames,
+    firstSurname: input.firstSurname,
+    secondSurname: input.secondSurname,
+    age: input.age === undefined ? undefined : toAge(input.age),
+    sex: input.sex,
+    hometown: input.hometown,
+  };
+}
+
+export const SeekerSchema = z
+  .object({
+    contact: z.string().max(200),
+    relationship: z.string().max(100).default(''),
+    message: z.string().max(400).default(''),
+  })
+  .strict();
+
+export const LeaveRequestSchema = z
+  .object({ query: z.unknown(), ref: z.string().max(64).optional(), seeker: SeekerSchema })
+  .strict();
+
+export const AnswerSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('connect'), reply: z.string().max(400) }).strict(),
+  z.object({ kind: z.literal('safe_only') }).strict(),
+  z.object({ kind: z.literal('decline') }).strict(),
+  z.object({ kind: z.literal('not_them') }).strict(),
+]);
+
+export const FactsSchema = z
+  .object({
+    address: z.string().max(400),
+    hours: z.string().max(400),
+    services: z.array(z.string().max(200)).max(30),
+    needs: z.array(z.string().max(200)).max(30),
+    doNotBring: z.array(z.string().max(200)).max(30),
+  })
+  .strict();

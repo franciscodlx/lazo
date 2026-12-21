@@ -1,0 +1,18 @@
+[
+  {
+    "givenNames": "Pepe",
+    "firstSurname": "Salas",
+    "secondSurname": "Nava",
+    "age": { "years": 58 },
+    "sex": "male",
+    "findability": "open"
+  },
+  {
+    "givenNames": "Concepción",
+    "firstSurname": "Gómez",
+    "age": { "min": 78, "max": 85 },
+    "sex": "female",
+    "findability": "open"
+  },
+  { "givenNames": "Unknown man", "age": { "min": 20, "max": 30 }, "sex": "male", "findability": "ask_first" }
+]

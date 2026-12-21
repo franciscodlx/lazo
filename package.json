@@ -11,18 +11,24 @@
   },
   "scripts": {
     "prepare": "husky || true",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
-    "demo": "pnpm --filter @lazo/shelter demo"
+    "demo": "pnpm --filter @lazo/shelter demo",
+    "e2e": "playwright test",
+    "build:sites": "pnpm --filter @lazo/shelter build:site --all",
+    "conformance": "scripts/conformance.sh",
+    "dev:shelters": "node scripts/dev-shelters.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "22.20.7",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",

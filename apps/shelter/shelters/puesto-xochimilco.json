@@ -1,0 +1,16 @@
+{
+  "id": "puesto-xochimilco",
+  "name": "Puesto de Socorro Xochimilco",
+  "kind": "field_post",
+  "locality": "Xochimilco, Mexico City",
+  "operator": "Fictional demo field post for the Lazo prototype. Not a real place.",
+  "network": "puesto_xochimilco",
+  "theme": "#2f5d2f",
+  "facts": {
+    "address": "Tent at the main square, next to the market (fictional address)",
+    "hours": "6:00 to 22:00 while the emergency lasts.",
+    "services": ["First aid", "Registration of people who arrive", "Transfers to shelters"],
+    "needs": ["Flashlights", "Batteries (AA)", "Bottled water"],
+    "doNotBring": ["Clothing", "Cooked food"]
+  }
+}

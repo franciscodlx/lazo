@@ -1,0 +1,28 @@
+{
+  "id": "albergue-norte",
+  "name": "Albergue Deportivo Norte",
+  "kind": "shelter",
+  "locality": "Gustavo A. Madero, Mexico City",
+  "operator": "Fictional demo shelter for the Lazo prototype. Not a real place.",
+  "network": "albergue_norte",
+  "theme": "#7a2e1f",
+  "facts": {
+    "address": "Sports centre, gym B, Av. de los Maestros 120 (fictional address)",
+    "hours": "Open 24 hours. Visits and enquiries 8:00 to 20:00.",
+    "services": [
+      "Beds and blankets",
+      "Hot meals three times a day",
+      "First aid",
+      "Phone charging",
+      "Lost documents help"
+    ],
+    "needs": [
+      "Adult diapers",
+      "Bottled water",
+      "Baby formula (sealed)",
+      "Blankets",
+      "Phone chargers (USB-C)"
+    ],
+    "doNotBring": ["Used clothing", "Home-cooked food", "Medicines without a label"]
+  }
+}

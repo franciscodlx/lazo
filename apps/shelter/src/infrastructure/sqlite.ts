@@ -1,0 +1,231 @@
+import Database from 'better-sqlite3';
+import type { PersonDescriptor } from '@lazo/match';
+import type {
+  CandidateRefs,
+  PublicFactsRepository,
+  ResidentRepository,
+  TracingRequestRepository,
+} from '../application/ports.ts';
+import type { PublicFacts } from '../domain/public-facts.ts';
+import type { Findability, Presence, Resident } from '../domain/resident.ts';
+import type { RequestState, TracingRequest } from '../domain/tracing-request.ts';
+import { REF_TTL_MS } from './memory.ts';
+
+/**
+ * One SQLite file per shelter. Records are small and few (hundreds to a few thousand people), so
+ * people are stored as JSON next to the columns queries need, and matching runs in memory.
+ */
+export function openDatabase(file: string): Database.Database {
+  const db = new Database(file);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS residents (
+      id TEXT PRIMARY KEY,
+      person TEXT NOT NULL,
+      findability TEXT NOT NULL,
+      presence TEXT NOT NULL,
+      registered_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS tracing_requests (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      sought TEXT NOT NULL,
+      seeker TEXT NOT NULL,
+      state TEXT NOT NULL,
+      resident_id TEXT,
+      suggested_resident_id TEXT,
+      ruled_out TEXT NOT NULL,
+      reply TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS tracing_requests_state ON tracing_requests(state);
+    CREATE TABLE IF NOT EXISTS candidate_refs (
+      ref TEXT PRIMARY KEY,
+      resident_id TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS public_facts (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      facts TEXT NOT NULL
+    );
+  `);
+  return db;
+}
+
+interface ResidentRow {
+  id: string;
+  person: string;
+  findability: string;
+  presence: string;
+  registered_at: string;
+  updated_at: string;
+}
+
+export class SqliteResidents implements ResidentRepository {
+  constructor(private readonly db: Database.Database) {}
+
+  save(r: Resident): void {
+    this.db
+      .prepare(
+        `INSERT INTO residents (id, person, findability, presence, registered_at, updated_at)
+         VALUES (@id, @person, @findability, @presence, @registeredAt, @updatedAt)
+         ON CONFLICT(id) DO UPDATE SET person = excluded.person, findability = excluded.findability,
+           presence = excluded.presence, updated_at = excluded.updated_at`,
+      )
+      .run({
+        id: r.id,
+        person: JSON.stringify(r.person),
+        findability: r.findability,
+        presence: r.presence,
+        registeredAt: r.registeredAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+      });
+  }
+
+  get(id: string): Resident | undefined {
+    const row = this.db.prepare('SELECT * FROM residents WHERE id = ?').get(id) as ResidentRow | undefined;
+    return row === undefined ? undefined : toResident(row);
+  }
+
+  all(): Resident[] {
+    return (this.db.prepare('SELECT * FROM residents').all() as ResidentRow[]).map(toResident);
+  }
+}
+
+function toResident(row: ResidentRow): Resident {
+  return {
+    id: row.id,
+    person: JSON.parse(row.person) as PersonDescriptor,
+    findability: row.findability as Findability,
+    presence: row.presence as Presence,
+    registeredAt: new Date(row.registered_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
+interface RequestRow {
+  id: string;
+  code: string;
+  sought: string;
+  seeker: string;
+  state: string;
+  resident_id: string | null;
+  suggested_resident_id: string | null;
+  ruled_out: string;
+  reply: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export class SqliteTracingRequests implements TracingRequestRepository {
+  constructor(private readonly db: Database.Database) {}
+
+  save(q: TracingRequest): void {
+    this.db
+      .prepare(
+        `INSERT INTO tracing_requests
+           (id, code, sought, seeker, state, resident_id, suggested_resident_id, ruled_out, reply, created_at, updated_at)
+         VALUES (@id, @code, @sought, @seeker, @state, @residentId, @suggested, @ruledOut, @reply, @createdAt, @updatedAt)
+         ON CONFLICT(id) DO UPDATE SET state = excluded.state, resident_id = excluded.resident_id,
+           ruled_out = excluded.ruled_out, reply = excluded.reply, updated_at = excluded.updated_at`,
+      )
+      .run({
+        id: q.id,
+        code: q.code,
+        sought: JSON.stringify(q.sought),
+        seeker: JSON.stringify(q.seeker),
+        state: q.state,
+        residentId: q.residentId ?? null,
+        suggested: q.suggestedResidentId ?? null,
+        ruledOut: JSON.stringify(q.ruledOut),
+        reply: q.reply ?? null,
+        createdAt: q.createdAt.toISOString(),
+        updatedAt: q.updatedAt.toISOString(),
+      });
+  }
+
+  get(id: string): TracingRequest | undefined {
+    return this.one('SELECT * FROM tracing_requests WHERE id = ?', id);
+  }
+
+  byCode(code: string): TracingRequest | undefined {
+    return this.one('SELECT * FROM tracing_requests WHERE code = ?', code);
+  }
+
+  open(): TracingRequest[] {
+    const rows = this.db
+      .prepare(`SELECT * FROM tracing_requests WHERE state IN ('waiting', 'asking')`)
+      .all() as RequestRow[];
+    return rows.map(toRequest);
+  }
+
+  private one(sql: string, value: string): TracingRequest | undefined {
+    const row = this.db.prepare(sql).get(value) as RequestRow | undefined;
+    return row === undefined ? undefined : toRequest(row);
+  }
+}
+
+function toRequest(row: RequestRow): TracingRequest {
+  return {
+    id: row.id,
+    code: row.code,
+    sought: JSON.parse(row.sought) as PersonDescriptor,
+    seeker: JSON.parse(row.seeker) as TracingRequest['seeker'],
+    state: row.state as RequestState,
+    residentId: row.resident_id ?? undefined,
+    suggestedResidentId: row.suggested_resident_id ?? undefined,
+    ruledOut: JSON.parse(row.ruled_out) as string[],
+    reply: row.reply ?? undefined,
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
+export class SqliteCandidateRefs implements CandidateRefs {
+  constructor(
+    private readonly db: Database.Database,
+    private readonly newToken: () => string,
+  ) {}
+
+  issue(residentId: string, now: Date): string {
+    this.db.prepare('DELETE FROM candidate_refs WHERE expires_at <= ?').run(now.getTime());
+    const ref = this.newToken();
+    this.db
+      .prepare('INSERT INTO candidate_refs (ref, resident_id, expires_at) VALUES (?, ?, ?)')
+      .run(ref, residentId, now.getTime() + REF_TTL_MS);
+    return ref;
+  }
+
+  resolve(ref: string, now: Date): string | undefined {
+    const row = this.db
+      .prepare('SELECT resident_id FROM candidate_refs WHERE ref = ? AND expires_at > ?')
+      .get(ref, now.getTime()) as { resident_id: string } | undefined;
+    return row?.resident_id;
+  }
+}
+
+export class SqlitePublicFacts implements PublicFactsRepository {
+  constructor(
+    private readonly db: Database.Database,
+    private readonly initial: PublicFacts,
+  ) {}
+
+  get(): PublicFacts {
+    const row = this.db.prepare('SELECT facts FROM public_facts WHERE id = 1').get() as
+      { facts: string } | undefined;
+    if (row === undefined) return this.initial;
+    const stored = JSON.parse(row.facts) as Omit<PublicFacts, 'updatedAt'> & { updatedAt: string };
+    return { ...stored, updatedAt: new Date(stored.updatedAt) };
+  }
+
+  save(facts: PublicFacts): void {
+    this.db
+      .prepare(
+        'INSERT INTO public_facts (id, facts) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET facts = excluded.facts',
+      )
+      .run(JSON.stringify({ ...facts, updatedAt: facts.updatedAt.toISOString() }));
+  }
+}

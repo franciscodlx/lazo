@@ -1,0 +1,38 @@
+[
+  {
+    "givenNames": "Lupe",
+    "firstSurname": "Hernandes",
+    "age": { "min": 65, "max": 70 },
+    "sex": "female",
+    "hometown": "San Juan de Aragón",
+    "findability": "ask_first"
+  },
+  {
+    "givenNames": "José Ángel",
+    "firstSurname": "Ruiz",
+    "secondSurname": "Mora",
+    "age": { "years": 41 },
+    "sex": "male",
+    "findability": "open"
+  },
+  {
+    "givenNames": "Rosa",
+    "firstSurname": "Martínez",
+    "age": { "min": 70, "max": 80 },
+    "sex": "female",
+    "findability": "open"
+  },
+  {
+    "givenNames": "Sofía",
+    "firstSurname": "Ramírez",
+    "age": { "years": 7 },
+    "sex": "female",
+    "findability": "ask_first"
+  },
+  {
+    "givenNames": "Unknown woman",
+    "age": { "min": 30, "max": 40 },
+    "sex": "female",
+    "findability": "ask_first"
+  }
+]

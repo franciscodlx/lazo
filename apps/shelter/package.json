@@ -10,15 +10,27 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "demo": "tsx scripts/demo.ts"
+    "demo": "tsx scripts/demo.ts",
+    "build:site": "tsx scripts/build-site.ts",
+    "dev": "pnpm build:site && tsx --env-file-if-exists=../../.env src/main/server.ts",
+    "e2e:server": "tsx scripts/build-site.ts --shelter albergue-norte && tsx src/main/server.ts",
+    "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@lazo/match": "workspace:*",
     "@lazo/protocol": "workspace:*",
+    "better-sqlite3": "12.4.1",
+    "express": "5.3.0",
+    "helmet": "8.3.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/express": "5.0.6",
+    "@types/supertest": "7.2.1",
     "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
+    "supertest": "7.3.2",
     "tsx": "4.23.15",
     "vitest": "5.1.2"
   }
