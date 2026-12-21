@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { ShelterKindSchema } from '@lazo/protocol';
 
@@ -29,4 +29,12 @@ export type ShelterConfig = z.infer<typeof ShelterConfigSchema>;
 
 export function loadShelterConfig(file: string): ShelterConfig {
   return ShelterConfigSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
+}
+
+/** The shelters configured in a folder: its `*.json` files only (sub-folders such as `seed/` are not shelters). */
+export function listShelterIds(folder: string): string[] {
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+    .map((entry) => entry.name.replace(/\.json$/, ''))
+    .sort();
 }

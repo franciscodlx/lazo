@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
-import { loadShelterConfig, type ShelterConfig } from '../src/infrastructure/config.ts';
+import { listShelterIds, loadShelterConfig, type ShelterConfig } from '../src/infrastructure/config.ts';
 
 const appRoot = resolve(import.meta.dirname, '..');
 const repoRoot = resolve(appRoot, '../..');
@@ -115,7 +115,7 @@ const args = process.argv.slice(2);
 const all = args.includes('--all');
 const shelterArg = args[args.indexOf('--shelter') + 1];
 const ids = all
-  ? readdirSync(join(appRoot, 'shelters')).map((file) => file.replace(/\.json$/, ''))
+  ? listShelterIds(join(appRoot, 'shelters'))
   : [args.includes('--shelter') && shelterArg !== undefined ? shelterArg : 'albergue-norte'];
 for (const id of ids) {
   const out = await buildSite(id);
