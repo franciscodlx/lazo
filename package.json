@@ -1,0 +1,38 @@
+{
+  "name": "lazo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lazo: reconnecting families after disasters on the open agentic web. Every shelter and hospital publishes its own agent network; a family's agent asks each one, with consent, and the person who is found decides whether to be contacted.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "prepare": "husky || true",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "demo": "pnpm --filter @lazo/shelter demo"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.7",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.8",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "lint-staged": {
+    "*.{ts,js,mjs,json,md,yml,yaml,css,html}": "prettier --write"
+  }
+}

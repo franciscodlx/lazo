@@ -1,0 +1,34 @@
+# CLAUDE.md — Lazo
+
+Open Agentic Web Challenge (Cognizant / Devpost). Deadline **2027-01-11 16:00 UTC** (10:00 CST).
+Stage 1 = pass/fail `vendor/conformance/check_site.mjs` on the public URL; Stage 2 = technology,
+design, impact, idea (equal weight). Video < 2 min, narrated by the user (not AI). All submission
+materials in **English**; chat with the user in Spanish.
+
+Lazo: family reunification after disasters. Each shelter/hospital publishes its own agent network
+(Shelter Kit, `apps/shelter`); the family desk (`apps/desk`, iteration 3) asks them all. Read
+`README.md`, `docs/ARCHITECTURE.md` and `docs/adr/` first.
+
+## Rules
+
+- **Never `git commit` or `git push`** unless the user asks: they commit. At the end of each
+  iteration, give the commit message (Conventional Commits, English, header ≤ 100) and how to test.
+- **Secrets:** `.env` at the root. Do not read or print values; check only that a variable exists.
+  Muse costs tokens: tests and CI never call it (use fakes); real calls only with the user's OK.
+- **Layers:** domain ← application ← (infrastructure | presentation) ← main. ESLint enforces it.
+- **Privacy model (ADR 0002) is non-negotiable:** `disclosureFor` decides; `ask_first` must stay
+  indistinguishable from "nobody here"; minors are never disclosed; family-visible states stay
+  coarse (`publicState`). Any new answer field needs a test that it leaks nothing.
+- **Matching (ADR 0003):** only `@lazo/match` decides matches. Agents explain reason codes; they
+  never compute bands. New spelling cases become tests in `packages/match/test`.
+- **Signatures (ADR 0004):** every public answer is a `SignedEnvelope`; verify against pinned keys.
+- **Contacts (ADR 0006):** family contact only in the shelter's own window; resident reply only
+  as `sly_data`. Never put names, phones or codes in a partner request.
+- **Runtime:** `vendor/agentify-website/runtime` is copied into sites unchanged. Do not edit it,
+  the build's generated files, or `*.network.json` by hand (rebuild from `.hocon`).
+- Ports: 7330 (desk), 7331–7334 (demo shelters), 7339 (E2E).
+
+## Commands (from the root)
+
+- `pnpm check` (types + lint + format + tests) · `pnpm demo` (terminal walkthrough)
+- `pnpm --filter @lazo/match test:coverage` (and the same for `protocol`, `shelter`)

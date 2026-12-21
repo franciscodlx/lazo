@@ -1,0 +1,65 @@
+# Lazo
+
+**Reconnecting families after disasters, on the open agentic web.**
+
+After an earthquake, a flood or a fire, people end up in dozens of shelters, schools and
+hospitals at once. Each keeps its own list; families phone place after place; lists posted on
+social media expose children and people fleeing violence; scammers call families pretending to
+hold their relatives. Google Person Finder, the one widely used registry, shut down in 2019.
+
+Lazo makes every shelter, hospital and field post an **open agentic website** that answers one
+question for any caller, _"may the person I describe be here?"_, without ever publishing its
+list. A family's agent asks every shelter, each after a consent card, and the **person who is
+found decides** whether, and how, to be contacted.
+
+- **No central registry.** Each shelter publishes its own agent network (Shelter Kit). Any
+  agentic website can call it: the Lazo family desk, a city portal, a newspaper.
+- **Code decides, models explain.** [`@lazo/match`](packages/match) matches names the way people
+  really write them (two surnames, "Lupe" for Guadalupe, "Jimena" for Ximena, ages guessed by
+  eye) deterministically, with reasons. The model never says "she is here".
+- **The sought person decides.** Findable, ask-me-first or hidden; children are never disclosed;
+  "ask first" looks exactly like "nobody here" (ADR 0002).
+- **Signed answers.** Every answer carries the shelter's Ed25519 signature, checked against a
+  pinned key: an impostor cannot answer as a shelter (ADR 0004).
+- **Contacts never reach a model.** The family's phone is typed in the shelter's own window;
+  the resident's reply comes back as private context (ADR 0006).
+
+Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) on the
+[MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md).
+
+## Try it
+
+```shell
+pnpm install
+pnpm demo     # one family, one shelter, in the terminal: what each side sees
+pnpm check    # types, lint, format, tests
+```
+
+Requires Node 22.12+ and pnpm 12.
+
+## Repository
+
+| Path                                           | What it is                                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| [`packages/match`](packages/match)             | Explainable person matching for family tracing (community library)            |
+| [`packages/protocol`](packages/protocol)       | Wire format, Ed25519 signed envelopes, tracing codes                          |
+| [`apps/shelter`](apps/shelter)                 | Shelter Kit: a shelter's private list, public check, requests and staff queue |
+| [`vendor/`](vendor)                            | The challenge's reference runtime and checks, unchanged (Apache-2.0)          |
+| [`docs/adr`](docs/adr)                         | Architecture decisions                                                        |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the pieces fit, and who sees what                                         |
+
+## Roadmap
+
+| #   | Iteration                                                                                                                                                                                          | Status |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Foundations: matching library, protocol and signatures, shelter domain and use cases, ADRs 0001–0006                                                                                               | Done   |
+| 2   | Shelter Kit site: HTTP API + SQLite, public agentic page, agent network, bridge (`check_person` read, `leave_request` write in the shelter's window), staff sign-in, local conformance check       | Next   |
+| 3   | Family desk: describe the person in any language, sweep every shelter behind one consent card, verify signatures, keep codes in the browser; site-funded Muse router + BYOK; three shelter origins |        |
+| 4   | Staff intake with Muse: photo of a paper list and voice notes become rows staff confirm; "someone is looking for you" alerts; the resident's choice screen                                         |        |
+| 5   | Production on nitro-lab: Docker, Cloudflare tunnel, one origin per shelter, rate limits, CSP, official conformance check on the public URLs, CI                                                    |        |
+| 6   | Field-ready: offline intake (PWA), Spanish/English/more, voice for families, accessibility pass (axe), Playwright end to end                                                                       |        |
+| 7   | Submission: architecture diagram, screenshots, video script (< 2 min), Devpost text, listing in the agentic websites registry                                                                      |        |
+
+## License
+
+Apache-2.0. The vendored runtime and checks are Apache-2.0 by their authors (see `vendor/README.md`).
