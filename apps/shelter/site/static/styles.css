@@ -49,6 +49,10 @@ h3 { font-size: 1.05rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+/* A checkbox sits beside its label, its help below both (ADR 0020's "text me" choice). */
+.field.checkbox { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; }
+.field.checkbox input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0; }
+.field.checkbox .help { grid-column: 1 / -1; }
 label { font-weight: 600; }
 .req { font-weight: 400; color: var(--muted); }
 input, select, textarea {

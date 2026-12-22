@@ -138,4 +138,51 @@ test('screenshots for the README and Devpost', async ({ page, request, context, 
   await expect(log.locator('#audit-state')).toContainText('the chain is intact');
   await shot(log, '11-staff-change-log', 'section[aria-labelledby="records-heading"]');
   await log.close();
+
+  // Open your place (ADR 0019): everything an organisation needs, made in its browser.
+  const open = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await open.goto(`${E2E.desk}/open.html`);
+  await open.getByLabel('Name of the place').fill('Albergue Parroquial San José');
+  await open.getByLabel('Area (borough, town, city)').fill('Iztapalapa, Ciudad de México');
+  await open.getByLabel('Who runs it').fill('Parroquia de San José');
+  await open.getByLabel('Its https address').fill('https://albergue-sanjose.example.org');
+  await open.getByLabel('Public address').fill('Calle Hidalgo 12');
+  await open.getByLabel('What you need today (one per line)').fill('Agua\nCobijas');
+  await open.getByRole('button', { name: 'Prepare my place' }).click();
+  await expect(open.locator('#kit')).toBeVisible();
+  await shot(open, '13-open-your-place', '#kit');
+  await open.close();
+
+  // Families without data (ADR 0020): Hospital Sur sends texts (simulator in this stack).
+  const sms = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await sms.goto(`${E2E.sur}/`);
+  await sms.getByLabel('Given name(s)').fill('Rosaura');
+  await sms.getByLabel('First surname').fill('Quintanar');
+  await sms.getByRole('button', { name: 'Ask this place' }).click();
+  await expect(sms.locator('#search-result')).toContainText('cannot confirm anyone');
+  await sms.getByRole('button', { name: 'Leave a request' }).click();
+  const smsDialog = sms.getByRole('dialog', { name: /Leave a request with/ });
+  await smsDialog.getByLabel(/Phone, email/).fill('+52 55 3333 4444');
+  await smsDialog.getByLabel('Your relationship to them').fill('daughter');
+  await smsDialog.getByLabel('Text me when there is news').check();
+  await shot(sms, '14-text-me-when-there-is-news', 'dialog');
+  await smsDialog.getByRole('button', { name: 'Leave my request' }).click();
+  await expect(smsDialog).toBeHidden();
+  const smsCode = (await sms.locator('#search-result .code').textContent()) ?? '';
+  await sms.close();
+
+  // The light page on a basic phone: no JavaScript at all.
+  const basic = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 360, height: 640 },
+    deviceScaleFactor: 2,
+    locale: 'es-MX',
+  });
+  const lite = await basic.newPage();
+  await lite.goto(`${E2E.sur}/c`);
+  await lite.getByLabel('Tu código').fill(smsCode);
+  await lite.getByRole('button', { name: 'Consultar' }).click();
+  await expect(lite.getByRole('status')).toContainText('en espera');
+  await shot(lite, '15-light-page-no-javascript');
+  await basic.close();
 });

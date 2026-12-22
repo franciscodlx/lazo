@@ -145,7 +145,7 @@ export function kit(form: PlaceForm, passcode: string) {
     configJson: `${JSON.stringify(config, null, 2)}\n`,
     passcodeFile: `STAFF_PASSCODE=${passcode}\n`,
     commands: [
-      'git clone https://github.com/<lazo-repo>.git lazo && cd lazo',
+      'git clone https://github.com/franciscodlx/lazo.git lazo && cd lazo',
       `# save the configuration as apps/shelter/shelters/${config.id}.json`,
       `docker build -t lazo --build-arg LAZO_DESK_ORIGINS=${desks.join(',') || 'https://lazo.franciscodlx.dev'} .`,
       `mkdir -p ~/lazo-place && echo "STAFF_PASSCODE=<the passcode above>" > ~/lazo-place/passcode.env && chmod 600 ~/lazo-place/passcode.env`,

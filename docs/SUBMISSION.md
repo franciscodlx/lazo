@@ -6,7 +6,7 @@
 **Tagline:** Reconnecting families after disasters: every shelter is an agentic website, and the person who is found decides.
 **Site URL:** https://lazo.franciscodlx.dev
 **Video:** {{YOUTUBE_URL}}
-**Code:** {{GITHUB_URL}} (Apache-2.0)
+**Code:** https://github.com/franciscodlx/lazo (Apache-2.0)
 
 ## Inspiration
 
@@ -111,14 +111,15 @@ All places and people in the demo are fictional.
   connection hammering it gets exactly 30 a minute.
 - **AI quality you can check:** the intake readers are scored by code on a committed dataset (photos,
   voice notes, typed lists, an Excel paste, and notices that are not lists) with a gate against the
-  baseline. Muse: every row found, none invented, spelling kept as written, 99.5 % of fields
+  baseline. Muse: every row found, none invented, spelling kept as written, 99.5 % of fields; Otari,
+  the fallback: every row found, none invented, 96.4 % of fields, US$0.002 a run
   ([docs/EVALS.md](EVALS.md)). The first run found three defects in the no-AI reader, now fixed.
-- **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 17 ADRs and a threat
-  model, 286 unit/integration tests, 55 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop
+- **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 21 ADRs and a threat
+  model, 360 unit/integration tests, 65 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop
   and phone (chaos and performance budgets included), k6 load tests, a container smoke test that runs
   the Stage 1 check inside the production image, one hardened Docker image deployed as five https
   origins on a homelab behind a Cloudflare tunnel. The site-funded AI router names a spent provider
-  account and can fall back to a second provider.
+  account and falls back to Otari, measured with the same evals.
 
 ## Challenges we ran into
 
@@ -138,6 +139,10 @@ All places and people in the demo are fictional.
   error handler. Every Lazo site shared it; a regression test now reproduces it.
 - Muse is a reasoning model: with default effort it spent the whole token budget thinking. The
   site's router now sets low effort for tool-calling turns.
+- On day two our Muse account hit its monthly spend limit and every assistant stopped, including
+  the judges' Stage 1 model check. Lazo now tells a spent account from a busy one, rests it, and
+  falls back to Otari for chat, photos and voice. We broke Muse's key on purpose and the official
+  check still passed.
 
 ## Accomplishments that we're proud of
 
