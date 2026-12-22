@@ -5,9 +5,10 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fallbackFromEnv, llmRouter, voiceRouter } from '@lazo/llm-proxy';
+import { fallbackFromEnv, llmRouter, voiceFallbackFromEnv, voiceRouter } from '@lazo/llm-proxy';
 import { shelterIdentity } from '../application/shelter-info.ts';
 import {
+  fallbackIntakeFrom,
   loadShelterConfig,
   productionProblems,
   requestLimits,
@@ -31,7 +32,13 @@ import {
   TwilioSms,
   validTwilioSignature,
 } from '../infrastructure/sms.ts';
-import { MuseIntakeReader, MuseSpeechToText } from '../infrastructure/muse-intake.ts';
+import { MuseIntakeReader, MuseSpeechToText, OpenAiSpeechToText } from '../infrastructure/muse-intake.ts';
+import {
+  FallbackIntakeReader,
+  FallbackSpeechToText,
+  type IntakeReader,
+  type SpeechToText,
+} from '../application/intake.ts';
 import { RulesIntakeReader } from '../infrastructure/rules-intake.ts';
 import { cryptoRandom, randomToken, systemClock, uuidIds } from '../infrastructure/system.ts';
 import { createApp } from '../presentation/http/app.ts';
@@ -79,6 +86,38 @@ const muse =
       }
     : undefined;
 
+// A second provider for photos and voice (ADR 0021): when Muse is spent or down, Otari reads them.
+const second = process.env['INTAKE_AI'] === 'off' ? undefined : fallbackIntakeFrom(process.env);
+const secondReader =
+  second === undefined
+    ? undefined
+    : new MuseIntakeReader({
+        provider: 'otari',
+        apiKey: second.apiKey,
+        baseUrl: second.baseUrl,
+        model: second.visionModel,
+        textModel: second.textModel,
+        transcribeModel: second.transcribeModel ?? '',
+      });
+const secondSpeech =
+  second?.transcribeModel === undefined
+    ? undefined
+    : new OpenAiSpeechToText({
+        apiKey: second.apiKey,
+        baseUrl: second.baseUrl,
+        model: second.transcribeModel,
+      });
+const firstReader: IntakeReader | undefined = muse === undefined ? undefined : new MuseIntakeReader(muse);
+const firstSpeech: SpeechToText | undefined = muse === undefined ? undefined : new MuseSpeechToText(muse);
+const intakeReader: IntakeReader =
+  firstReader !== undefined && secondReader !== undefined
+    ? new FallbackIntakeReader(firstReader, secondReader)
+    : (firstReader ?? secondReader ?? new RulesIntakeReader());
+const speech: SpeechToText | undefined =
+  firstSpeech !== undefined && secondSpeech !== undefined
+    ? new FallbackSpeechToText(firstSpeech, secondSpeech)
+    : (firstSpeech ?? secondSpeech);
+
 const retention = retentionPolicy(process.env);
 // Families without data (ADR 0020): texts only when this place turned a provider on.
 const simulator = sms.provider === 'simulator' ? new SimulatedSms() : undefined;
@@ -92,8 +131,8 @@ const container = shelterContainer(profile, {
   random: cryptoRandom,
   clock: systemClock,
   keys,
-  intake: muse === undefined ? new RulesIntakeReader() : new MuseIntakeReader(muse),
-  speech: muse === undefined ? undefined : new MuseSpeechToText(muse),
+  intake: intakeReader,
+  speech,
   audit: new SqliteAuditLog(db),
   lifecycle: new SqliteLifecycle(db),
   retention,
@@ -154,6 +193,7 @@ const app = createApp({
     apiKey: process.env['MUSE_API_KEY'],
     model: process.env['MUSE_TRANSCRIBE_MODEL'] ?? 'muse-voice-transcribe-1.0',
     perDay: Number(process.env['VOICE_DAILY_CAP'] ?? 500),
+    fallback: voiceFallbackFromEnv(process.env),
   }),
   llm: llmRouter({
     upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',

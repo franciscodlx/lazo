@@ -67,6 +67,9 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - **Open your place (ADR 0019):** `apps/desk/site/src/lib/new-place.ts` mirrors the Shelter Kit's limits (tested against
   `ShelterConfigSchema`); the page sends nothing; `deploy/place.compose.yaml` runs one place. Every public page must fit a phone
   (`e2e/phone-layout.spec.ts`).
+- **Otari (ADR 0021):** second provider for chat, intake (photo/text/voice) and visitor voice via `LLM_FALLBACK_*`; a primary
+  refused for quota or key rests 10 min (`REST_MS`); intake fallback only on `IntakeUnavailableError`; `completeSplit` and
+  `unescapeUnicode` apply to every reader. `evals:intake --reader otari` (~10 calls, ~US$0.002), same floors as Muse; `--report` rewrites EVALS.md.
 - **Families without data (ADR 0020):** `/c` is server-rendered, no script, < 10 KB, CSP by stylesheet hash; codes are posted,
   never in URLs. Texts are off unless `SMS_PROVIDER` is set per place; a news text never carries the reply or the state;
   texts are GSM-7 (`toGsm7`); outbox rows are deleted once sent/given up; inbound needs Twilio's signature; simulator never in production.

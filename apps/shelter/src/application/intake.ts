@@ -1,5 +1,11 @@
 import { matchPerson, rankCandidates, type PersonDescriptor } from '@lazo/match';
-import { draftToPerson, INTAKE_LIMITS, type DraftRow, rowsFromTable } from '../domain/intake.ts';
+import {
+  completeSplit,
+  draftToPerson,
+  INTAKE_LIMITS,
+  type DraftRow,
+  rowsFromTable,
+} from '../domain/intake.ts';
 import { imageType, speechWavSeconds, type ImageType } from '../domain/media.ts';
 import { fail, ok, type Result } from '../domain/result.ts';
 import type { ResidentRepository, TracingRequestRepository } from './ports.ts';
@@ -21,6 +27,62 @@ export interface SpeechToText {
 
 /** A reader could not do its job: the provider failed or answered in the wrong shape. */
 export class IntakeUnavailableError extends Error {}
+
+/**
+ * A second reader tried once when the first cannot do its job (ADR 0021): Muse spent or down, Otari
+ * reads the photo. Only `IntakeUnavailableError` falls through; anything else is a bug and surfaces.
+ */
+export class FallbackIntakeReader implements IntakeReader {
+  readonly readsImages: boolean;
+  readonly name: string;
+
+  constructor(
+    private readonly primary: IntakeReader,
+    private readonly secondary: IntakeReader,
+  ) {
+    this.readsImages = primary.readsImages || secondary.readsImages;
+    this.name = `${primary.name}+${secondary.name}`;
+  }
+
+  readImage(image: Uint8Array, type: ImageType): Promise<IntakeReading> {
+    return this.primary.readsImages
+      ? orElse(
+          () => this.primary.readImage(image, type),
+          () => this.secondary.readImage(image, type),
+        )
+      : this.secondary.readImage(image, type);
+  }
+
+  readText(text: string): Promise<IntakeReading> {
+    return orElse(
+      () => this.primary.readText(text),
+      () => this.secondary.readText(text),
+    );
+  }
+}
+
+export class FallbackSpeechToText implements SpeechToText {
+  constructor(
+    private readonly primary: SpeechToText,
+    private readonly secondary: SpeechToText,
+  ) {}
+
+  transcribe(wav: Uint8Array): Promise<string> {
+    return orElse(
+      () => this.primary.transcribe(wav),
+      () => this.secondary.transcribe(wav),
+    );
+  }
+}
+
+async function orElse<T>(first: () => Promise<T>, second: () => Promise<T>): Promise<T> {
+  try {
+    return await first();
+  } catch (error) {
+    if (!(error instanceof IntakeUnavailableError)) throw error;
+    return second();
+  }
+}
 
 export type IntakeSource =
   | { readonly kind: 'image'; readonly bytes: Uint8Array }
@@ -116,7 +178,7 @@ export class ReadIntake {
     return ok({
       reader: readerName,
       transcript,
-      drafts: reading.rows.slice(0, limit).map((row) => this.draft(row)),
+      drafts: reading.rows.slice(0, limit).map((row) => this.draft(completeSplit(row))),
     });
   }
 

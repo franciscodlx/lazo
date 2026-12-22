@@ -86,3 +86,51 @@ describe('voiceRouter', () => {
     expect((await post(app({ fetch: odd }), wav(1)).expect(200)).body).toEqual({ text: '' });
   });
 });
+
+describe('voice with a second provider (ADR 0021)', () => {
+  const fallback = {
+    upstream: 'https://api.otari.ai/api/v1',
+    apiKey: 'otk',
+    model: 'alibaba/qwen3-asr-1.7b',
+  };
+
+  it("transcribes through the second provider when Muse's account is spent", async () => {
+    const urls: string[] = [];
+    const fake = ((u: string) => {
+      urls.push(u);
+      return Promise.resolve(
+        u.startsWith('https://muse.example')
+          ? new Response(JSON.stringify({ error: { type: 'insufficient_quota' } }), { status: 429 })
+          : new Response(JSON.stringify({ text: ' Busco a Lupe ' })),
+      );
+    }) as unknown as typeof fetch;
+    const res = await post(app({ fetch: fake, fallback }), wav(2)).expect(200);
+    expect(res.body).toEqual({ text: 'Busco a Lupe' });
+    expect(urls).toEqual([
+      'https://muse.example/v1/asr/transcribe',
+      'https://api.otari.ai/api/v1/audio/transcriptions',
+    ]);
+  });
+
+  it('is on with only a second provider, and says "used up" when both fail on a spent account', async () => {
+    const only = app({
+      apiKey: undefined,
+      fallback,
+      fetch: () => Promise.resolve(Response.json({ text: 'hola' })),
+    });
+    expect((await request(only).get('/api/voice').expect(200)).body).toEqual({
+      transcribe: true,
+      maxSeconds: 30,
+    });
+    await post(only, wav(1)).expect(200);
+
+    const spent = ((u: string) =>
+      Promise.resolve(
+        u.startsWith('https://muse.example')
+          ? new Response(JSON.stringify({ error: { code: 'spend_limit' } }), { status: 429 })
+          : new Response('{}', { status: 500 }),
+      )) as unknown as typeof fetch;
+    const res = await post(app({ fetch: spent, fallback }), wav(1)).expect(503);
+    expect(res.text).toBe("This site's voice allowance is used up for now. Please type instead.");
+  });
+});

@@ -5,7 +5,7 @@
  *   SITE_DIR        the built site (scripts/build-site.ts)
  */
 import { join, resolve } from 'node:path';
-import { fallbackFromEnv, llmRouter, voiceRouter } from '@lazo/llm-proxy';
+import { fallbackFromEnv, llmRouter, voiceFallbackFromEnv, voiceRouter } from '@lazo/llm-proxy';
 import { createDeskApp } from './app.ts';
 import { loadSource, pinnedReader, productionProblems } from './config.ts';
 
@@ -34,6 +34,7 @@ const app = createDeskApp({
     apiKey: process.env['MUSE_API_KEY'],
     model: process.env['MUSE_TRANSCRIBE_MODEL'] ?? 'muse-voice-transcribe-1.0',
     perDay: Number(process.env['VOICE_DAILY_CAP'] ?? 500),
+    fallback: voiceFallbackFromEnv(process.env),
   }),
   llm: llmRouter({
     upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',

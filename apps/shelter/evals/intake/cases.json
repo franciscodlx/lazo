@@ -14,11 +14,19 @@
       "field": 0.85,
       "keptSpelling": 0.8,
       "notAList": 1
+    },
+    "otari": {
+      "rowRecall": 0.9,
+      "rowPrecision": 0.95,
+      "field": 0.85,
+      "keptSpelling": 0.8,
+      "notAList": 1
     }
   },
   "regressionTolerance": {
     "rules": 0,
-    "muse": 0.05
+    "muse": 0.05,
+    "otari": 0.05
   },
   "cases": [
     {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  completeSplit,
   draftToPerson,
   parseAgeText,
   parseSex,
@@ -173,5 +174,50 @@ describe('draftToPerson', () => {
       },
     });
     expect(draftToPerson({ ...row!, givenNames: ' ' })).toEqual({ ok: false, reason: 'no_name' });
+  });
+});
+
+describe('completeSplit (any reader, ADR 0021)', () => {
+  const row = (givenNames: string, firstSurname = '', note = '') => ({
+    raw: givenNames,
+    givenNames,
+    firstSurname,
+    secondSurname: '',
+    ageText: '',
+    sex: '',
+    hometown: '',
+    note,
+  });
+
+  it('splits a whole name a model left in given names', () => {
+    expect(completeSplit(row('Jimena Vaes Kiroz'))).toMatchObject({
+      givenNames: 'Jimena',
+      firstSurname: 'Vaes',
+      secondSurname: 'Kiroz',
+    });
+    expect(completeSplit(row('Pedro Salasar'))).toMatchObject({
+      givenNames: 'Pedro',
+      firstSurname: 'Salasar',
+    });
+  });
+
+  it('moves how someone is addressed to the note', () => {
+    expect(completeSplit(row('Doña Remedios', 'Ortiz'))).toMatchObject({
+      givenNames: 'Remedios',
+      firstSurname: 'Ortiz',
+      note: 'Doña',
+    });
+    expect(completeSplit(row('Niño Iker Peña', '', 'con su mamá'))).toMatchObject({
+      givenNames: 'Iker',
+      firstSurname: 'Peña',
+      note: 'Niño · con su mamá',
+    });
+  });
+
+  it('leaves a row that is already split, or a single name, as it is', () => {
+    const done = row('María Guadalupe', 'Hernandes');
+    expect(completeSplit(done)).toBe(done);
+    const single = row('Chela');
+    expect(completeSplit(single)).toBe(single);
   });
 });

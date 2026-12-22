@@ -74,7 +74,15 @@ export function llmRouter(options: ProxyOptions): express.Router {
     res.set('Cache-Control', 'no-store').json({
       configured: Boolean(options.apiKey),
       ...health.snapshot(),
-      ...(options.fallback === undefined ? {} : { fallback: fallbackHealth.snapshot().upstream }),
+      ...(options.fallback === undefined
+        ? {}
+        : {
+            fallback: fallbackHealth.snapshot().upstream,
+            // While the first provider rests (ADR 0021), every message goes to the fallback.
+            ...(health.resting()
+              ? { route: 'fallback', retryPrimaryAt: health.restingUntil() }
+              : { route: 'primary' }),
+          }),
     });
   });
 
@@ -131,8 +139,12 @@ export function llmRouter(options: ProxyOptions): express.Router {
       });
     try {
       let upstream: FetchResponse | undefined;
-      let failure: 'quota' | 'busy' | 'down' = 'down';
-      if (primary) {
+      let route: 'primary' | 'fallback' = 'primary';
+      let failure: 'quota' | 'key' | 'busy' | 'down' = 'down';
+      // A spent account or refused key is skipped for a while when there is a fallback (ADR 0021).
+      const skipPrimary = options.fallback !== undefined && health.resting();
+      if (skipPrimary) failure = health.snapshot().upstream === 'key' ? 'key' : 'quota';
+      if (primary && !skipPrimary) {
         try {
           upstream = await call(options.upstream, key, prepared.body);
           if (!upstream.ok || upstream.body === null) {
@@ -151,7 +163,10 @@ export function llmRouter(options: ProxyOptions): express.Router {
         const { reasoning_effort: _effort, max_completion_tokens: cap, ...rest } = prepared.body;
         const second = await call(fb.upstream, fb.apiKey, { ...rest, model: fb.model, max_tokens: cap });
         fallbackHealth.record(second.ok && second.body !== null ? 'ok' : await classifyFailure(second));
-        if (second.ok && second.body !== null) upstream = second;
+        if (second.ok && second.body !== null) {
+          upstream = second;
+          route = 'fallback';
+        }
       }
       if (upstream === undefined) {
         if (failure === 'quota') refuse(503, OUT_OF_QUOTA);
@@ -164,6 +179,8 @@ export function llmRouter(options: ProxyOptions): express.Router {
       res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/json');
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Accel-Buffering', 'no');
+      // Which provider answered: for the operator and the tests, never which key or account.
+      res.setHeader('X-Lazo-Model-Route', route);
       // pipeline, never .pipe(): a visitor who stops or closes the tab aborts the stream, and that
       // error must end this response only, not the whole server.
       await pipeline(Readable.fromWeb(upstream.body as NodeReadableStream), res);

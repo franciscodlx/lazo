@@ -81,3 +81,36 @@ export function retentionPolicy(env: NodeJS.ProcessEnv): RetentionPolicy {
     graceDays: days('CLOSE_GRACE_DAYS', DEFAULT_RETENTION.graceDays, 1, 90),
   };
 }
+
+/**
+ * The second provider for staff intake (ADR 0021): the same OpenAI-compatible router the sites'
+ * chat falls back to (`LLM_FALLBACK_*`). Photos need a vision model and voice a speech model; on
+ * Otari the defaults are the ones the evals measured. Undefined when no fallback is configured.
+ */
+export function fallbackIntakeFrom(env: NodeJS.ProcessEnv):
+  | {
+      apiKey: string;
+      baseUrl: string;
+      visionModel: string;
+      textModel: string;
+      transcribeModel?: string | undefined;
+    }
+  | undefined {
+  const apiKey = env['LLM_FALLBACK_API_KEY'];
+  const baseUrl = env['LLM_FALLBACK_BASE_URL'];
+  if (!apiKey || !baseUrl) return undefined;
+  const otari = /(^|\.)otari\.ai(\/|$)/.test(new URL(baseUrl).host + '/');
+  const chat = env['LLM_FALLBACK_MODEL'];
+  const visionModel =
+    env['LLM_FALLBACK_VISION_MODEL'] ?? (otari ? 'alibaba/qwen3-vl-30b-a3b-instruct' : chat);
+  const textModel =
+    env['LLM_FALLBACK_TEXT_MODEL'] ?? (otari ? 'alibaba/qwen3-235b-a22b-instruct-2507' : chat);
+  if (!visionModel || !textModel) return undefined;
+  return {
+    apiKey,
+    baseUrl,
+    visionModel,
+    textModel,
+    transcribeModel: env['LLM_FALLBACK_TRANSCRIBE_MODEL'] ?? (otari ? 'alibaba/qwen3-asr-1.7b' : undefined),
+  };
+}

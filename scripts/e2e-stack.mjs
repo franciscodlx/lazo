@@ -10,6 +10,10 @@ const work = mkdtempSync(join(tmpdir(), 'lazo-e2e-'));
 const env = {
   ...process.env,
   MUSE_API_KEY: '',
+  // No model, ever: not Muse and not the fallback (ADR 0021), even if the shell exports them.
+  LLM_FALLBACK_BASE_URL: '',
+  LLM_FALLBACK_API_KEY: '',
+  LLM_FALLBACK_MODEL: '',
   STAFF_PASSCODE: 'e2e-passcode-123',
   LAZO_DESK_ORIGINS: 'http://localhost:7336',
   SITES_DIR: join(work, 'sites'),

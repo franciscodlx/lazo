@@ -355,3 +355,42 @@ export function rowsFromTable(text: string): DraftRow[] | undefined {
     };
   });
 }
+
+/** Words that name how someone is addressed, not who they are: they go to the note. */
+const HONORIFICS = new Set([
+  'don',
+  'doña',
+  'dona',
+  'sr.',
+  'sr',
+  'sra.',
+  'sra',
+  'srta.',
+  'srta',
+  'señor',
+  'señora',
+  'niño',
+  'niña',
+  'bebé',
+  'bebe',
+]);
+
+/**
+ * The same split for every reader (ADR 0021): a model that leaves the surname empty ("Jimena Vaes
+ * Kiroz" all in given names) gets the rules' split, and "Doña", "Niño"… move to the note. Code
+ * decides the shape of a name; a model only reads it (ADR 0003).
+ */
+export function completeSplit(row: DraftRow): DraftRow {
+  let given = row.givenNames.trim();
+  let note = row.note;
+  const words = given.split(/\s+/);
+  const first = words[0]?.toLowerCase() ?? '';
+  if (words.length > 1 && HONORIFICS.has(first)) {
+    given = words.slice(1).join(' ');
+    note = [words[0], note].filter((part) => part !== undefined && part.length > 0).join(' · ');
+  }
+  if (row.firstSurname.trim().length > 0 || given.split(/\s+/).length < 2) {
+    return given === row.givenNames && note === row.note ? row : { ...row, givenNames: given, note };
+  }
+  return { ...row, ...splitFullName(given), note };
+}

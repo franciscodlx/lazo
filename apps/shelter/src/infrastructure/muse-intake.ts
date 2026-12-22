@@ -9,11 +9,26 @@ import type { DraftRow } from '../domain/intake.ts';
 import type { ImageType } from '../domain/media.ts';
 
 export interface MuseOptions {
+  /**
+   * Which provider: Muse (the default) or any OpenAI-compatible router such as Otari (ADR 0021),
+   * which takes `max_tokens` and no Muse-specific knobs.
+   */
+  readonly provider?: 'muse' | 'otari';
   readonly apiKey: string;
   readonly baseUrl: string;
   readonly model: string;
+  /** Typed lists and transcripts, when another model reads them better than the vision one. */
+  readonly textModel?: string | undefined;
   readonly transcribeModel: string;
   readonly fetch?: typeof fetch;
+  /** Told what each call cost, when the provider says (Otari's `usage.cost_usd`): evals add it up. */
+  readonly onUsage?: (usage: Usage) => void;
+}
+
+export interface Usage {
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+  readonly costUsd?: number | undefined;
 }
 
 const SYSTEM = `You read registration lists from a disaster shelter: people who arrived, written by volunteers in a hurry, on paper, a whiteboard, or dictated aloud.
@@ -45,31 +60,41 @@ const ANSWER = z.object({ kind: z.enum(['people', 'not_a_list']), rows: z.array(
 
 interface ChatCompletion {
   choices?: { finish_reason?: string; message?: { content?: string | null; refusal?: string | null } }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number; cost_usd?: string | number };
 }
 
-/** Muse Spark reads photos of lists and free text into draft rows (ADR 0010). */
+/**
+ * Reads photos of lists and free text into draft rows (ADR 0010): Muse Spark, or an
+ * OpenAI-compatible vision model through Otari (ADR 0021). Same prompt, same strict schema.
+ */
 export class MuseIntakeReader implements IntakeReader {
-  readonly name = 'muse';
+  readonly name: string;
   readonly readsImages = true;
   private readonly send: typeof fetch;
+  private readonly label: string;
 
   constructor(private readonly options: MuseOptions) {
     this.send = options.fetch ?? fetch;
+    this.name = options.provider ?? 'muse';
+    this.label = this.name === 'muse' ? 'Muse' : 'Otari';
   }
 
   readImage(image: Uint8Array, type: ImageType): Promise<IntakeReading> {
     const dataUrl = `data:${type};base64,${Buffer.from(image).toString('base64')}`;
-    return this.ask([
+    return this.ask(this.options.model, [
       { type: 'image_url', image_url: { url: dataUrl } },
       { type: 'text', text: 'Who is on this list?' },
     ]);
   }
 
   readText(text: string): Promise<IntakeReading> {
-    return this.ask(`Who is in this list or note?\n\n<list>\n${text}\n</list>`);
+    return this.ask(
+      this.options.textModel ?? this.options.model,
+      `Who is in this list or note?\n\n<list>\n${text}\n</list>`,
+    );
   }
 
-  private async ask(content: unknown): Promise<IntakeReading> {
+  private async ask(model: string, content: unknown): Promise<IntakeReading> {
     const { $schema: _meta, ...schema } = z.toJSONSchema(ANSWER);
     let response: Response;
     try {
@@ -77,9 +102,10 @@ export class MuseIntakeReader implements IntakeReader {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.options.apiKey}` },
         body: JSON.stringify({
-          model: this.options.model,
-          reasoning_effort: 'low',
-          max_completion_tokens: 6000,
+          model,
+          ...(this.name === 'muse'
+            ? { reasoning_effort: 'low', max_completion_tokens: 6000 }
+            : { max_tokens: 6000 }),
           messages: [
             { role: 'system', content: SYSTEM },
             { role: 'user', content },
@@ -92,12 +118,22 @@ export class MuseIntakeReader implements IntakeReader {
         signal: AbortSignal.timeout(90_000),
       });
     } catch {
-      throw new IntakeUnavailableError('Muse did not answer');
+      throw new IntakeUnavailableError(`${this.label} did not answer`);
     }
-    if (!response.ok) throw new IntakeUnavailableError(`Muse answered ${response.status}`);
-    const choice = ((await response.json()) as ChatCompletion).choices?.[0];
+    if (!response.ok) throw new IntakeUnavailableError(`${this.label} answered ${response.status}`);
+    const completion = (await response.json()) as ChatCompletion;
+    const usage = completion.usage;
+    if (usage !== undefined && this.options.onUsage !== undefined) {
+      const cost = Number(usage.cost_usd);
+      this.options.onUsage({
+        promptTokens: usage.prompt_tokens ?? 0,
+        completionTokens: usage.completion_tokens ?? 0,
+        costUsd: Number.isFinite(cost) ? cost : undefined,
+      });
+    }
+    const choice = completion.choices?.[0];
     if (!choice?.message || choice.message.refusal || choice.finish_reason === 'length') {
-      throw new IntakeUnavailableError('Muse did not read it');
+      throw new IntakeUnavailableError(`${this.label} did not read it`);
     }
     const content_ = choice.message.content ?? '';
     let json: unknown;
@@ -109,9 +145,29 @@ export class MuseIntakeReader implements IntakeReader {
     const parsed = ANSWER.safeParse(json);
     if (!parsed.success) throw new IntakeUnavailableError('unexpected format');
     if (parsed.data.kind === 'not_a_list') return { kind: 'not_a_list' };
-    const rows: DraftRow[] = parsed.data.rows.map((row) => ({ ...row }));
+    const rows: DraftRow[] = parsed.data.rows.map((row) => ({
+      raw: unescapeUnicode(row.raw),
+      givenNames: unescapeUnicode(row.givenNames),
+      firstSurname: unescapeUnicode(row.firstSurname),
+      secondSurname: unescapeUnicode(row.secondSurname),
+      ageText: row.ageText,
+      sex: row.sex,
+      hometown: unescapeUnicode(row.hometown),
+      note: unescapeUnicode(row.note),
+    }));
     return { kind: 'rows', rows };
   }
+}
+
+/**
+ * Some models escape twice and send "L\\u00f3pez" for "López" (seen on Otari's qwen3-235b): the
+ * JSON is valid, so the name would reach staff as "L\u00f3pez" and never match. No name contains
+ * a literal backslash-u sequence, so turning it back is safe.
+ */
+export function unescapeUnicode(text: string): string {
+  return text.replace(/\\u([0-9a-fA-F]{4})/g, (_match, hex: string) =>
+    String.fromCharCode(parseInt(hex, 16)),
+  );
 }
 
 const TRANSCRIPT = z.object({ transcript: z.string().default('') });
@@ -149,5 +205,43 @@ export class MuseSpeechToText implements SpeechToText {
     const parsed = TRANSCRIPT.safeParse(await response.json());
     if (!parsed.success) throw new IntakeUnavailableError('unexpected format');
     return parsed.data.transcript;
+  }
+}
+
+const OPENAI_TRANSCRIPT = z.object({ text: z.string().default('') });
+
+/**
+ * Speech-to-text through an OpenAI-compatible `POST /audio/transcriptions` (Otari's
+ * `alibaba/qwen3-asr-1.7b`, ADR 0021): the same 16 kHz WAV the console records.
+ */
+export class OpenAiSpeechToText implements SpeechToText {
+  private readonly send: typeof fetch;
+
+  constructor(
+    private readonly options: { apiKey: string; baseUrl: string; model: string; fetch?: typeof fetch },
+  ) {
+    this.send = options.fetch ?? fetch;
+  }
+
+  async transcribe(wav: Uint8Array): Promise<string> {
+    const form = new FormData();
+    form.append('model', this.options.model);
+    form.append('language', 'es');
+    form.append('file', new File([new Uint8Array(wav)], 'note.wav', { type: 'audio/wav' }));
+    let response: Response;
+    try {
+      response = await this.send(`${this.options.baseUrl.replace(/\/$/, '')}/audio/transcriptions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${this.options.apiKey}`, Accept: 'application/json' },
+        body: form,
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch {
+      throw new IntakeUnavailableError('Otari did not answer');
+    }
+    if (!response.ok) throw new IntakeUnavailableError(`Otari answered ${response.status}`);
+    const parsed = OPENAI_TRANSCRIPT.safeParse(await response.json());
+    if (!parsed.success) throw new IntakeUnavailableError('unexpected format');
+    return parsed.data.text;
   }
 }

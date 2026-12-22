@@ -85,10 +85,14 @@ for url in "$DESK_ORIGIN" "$PORTAL_ORIGIN" $(for p in "${PLACES[@]}"; do read -r
   printf '  %-52s %s\n' "$url/healthz" "$(curl -s -o /dev/null -w '%{http_code}' "$url/healthz" || echo '---')"
 done
 echo "  (000 or 404 until the tunnel routes are applied: see docs/DEPLOY.md)"
-# The sites' own AI (ADR 0017): a spent provider account fails the judges' Stage 1 model check.
+# The sites' own AI (ADR 0017, 0021): one tiny real question through the desk's router, since the
+# judges' Stage 1 check makes one too. It says who answered: Muse, Otari (the fallback) or nobody.
+route=$(curl -s -m 60 -o /dev/null -D - -X POST "$DESK_ORIGIN/api/llm/v1/chat/completions" \
+  -H 'content-type: application/json' -d '{"messages":[{"role":"user","content":"Reply with: ok"}],"stream":false}' \
+  | tr -d '\r' | awk 'tolower($1)=="x-lazo-model-route:"{print $2} NR==1{code=$2} END{if(code!="200")print "failed:"code}')
 ai=$(curl -s "$DESK_ORIGIN/api/llm/v1/status" || true)
-case "$ai" in
-  *'"upstream":"quota"'*) echo "  ⚠ AI: the provider refused for quota (spend limit). Raise it, or set LLM_FALLBACK_* in .env." ;;
-  *'"configured":false'*) echo "  ⚠ AI: no MUSE_API_KEY on the server (deploy with --sync-env)." ;;
-  *) echo "  AI router: $ai" ;;
+case "$route" in
+  primary) echo "  AI: answered by Muse (the site's own key)." ;;
+  fallback) echo "  ⚠ AI: answered by the fallback (Otari); Muse is refusing: $ai" ;;
+  *) echo "  ✗ AI: no answer ($route). The judges' Stage 1 check will fail. Status: $ai" ;;
 esac

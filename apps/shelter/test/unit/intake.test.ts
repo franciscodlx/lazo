@@ -3,6 +3,8 @@ import { join, resolve } from 'node:path';
 import { aboutAge, exactAge } from '@lazo/match';
 import { describe, expect, it } from 'vitest';
 import {
+  FallbackIntakeReader,
+  FallbackSpeechToText,
   ReadIntake,
   TranscribeVoice,
   type IntakeReader,
@@ -13,7 +15,12 @@ import {
 import { rowsFromText } from '../../src/domain/intake.ts';
 import { imageType, speechWavSeconds } from '../../src/domain/media.ts';
 import { MemoryResidents, MemoryTracingRequests } from '../../src/infrastructure/memory.ts';
-import { MuseIntakeReader, MuseSpeechToText } from '../../src/infrastructure/muse-intake.ts';
+import {
+  MuseIntakeReader,
+  MuseSpeechToText,
+  OpenAiSpeechToText,
+  unescapeUnicode,
+} from '../../src/infrastructure/muse-intake.ts';
 import { RulesIntakeReader } from '../../src/infrastructure/rules-intake.ts';
 import { registerResident } from '../../src/domain/resident.ts';
 import { openRequest } from '../../src/domain/tracing-request.ts';
@@ -339,5 +346,102 @@ describe('MuseSpeechToText', () => {
     await expect(stt(new Response(JSON.stringify({ transcript: 4 })))).rejects.toThrow(
       IntakeUnavailableError,
     );
+  });
+});
+
+describe('Otari as a reader (ADR 0021)', () => {
+  it('undoes accents a model escaped twice', () => {
+    expect(unescapeUnicode('L\\u00f3pez')).toBe('López');
+    expect(unescapeUnicode('José')).toBe('José');
+  });
+
+  it('asks the vision model for photos and the text model for transcripts, with max_tokens', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const costs: (number | undefined)[] = [];
+    const reader = new MuseIntakeReader({
+      provider: 'otari',
+      apiKey: 'k',
+      baseUrl: 'https://api.otari.ai/api/v1',
+      model: 'vision-model',
+      textModel: 'text-model',
+      transcribeModel: '',
+      onUsage: (u) => costs.push(u.costUsd),
+      fetch: (_url, init) => {
+        bodies.push(JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<string, unknown>);
+        const content = JSON.stringify({
+          kind: 'people',
+          rows: [
+            {
+              raw: 'x',
+              givenNames: 'L\\u00f3pez',
+              firstSurname: '',
+              secondSurname: '',
+              ageText: '',
+              sex: '',
+              hometown: '',
+              note: '',
+            },
+          ],
+        });
+        return Promise.resolve(
+          Response.json({
+            choices: [{ finish_reason: 'stop', message: { content } }],
+            usage: { prompt_tokens: 10, completion_tokens: 5, cost_usd: '0.000076' },
+          }),
+        );
+      },
+    });
+    const read = await reader.readText('Lopez');
+    await reader.readImage(new Uint8Array([0xff, 0xd8, 0xff]), 'image/jpeg');
+    expect(reader.name).toBe('otari');
+    expect(bodies.map((b) => b['model'])).toEqual(['text-model', 'vision-model']);
+    expect(bodies[0]).toMatchObject({ max_tokens: 6000 });
+    expect(bodies[0]).not.toHaveProperty('reasoning_effort');
+    expect(costs).toEqual([0.000076, 0.000076]);
+    expect(read).toMatchObject({ kind: 'rows', rows: [{ givenNames: 'López' }] });
+  });
+
+  it('transcribes through /audio/transcriptions', async () => {
+    let seen = '';
+    let form: FormData | undefined;
+    const stt = new OpenAiSpeechToText({
+      apiKey: 'k',
+      baseUrl: 'https://api.otari.ai/api/v1/',
+      model: 'alibaba/qwen3-asr-1.7b',
+      fetch: (url, init) => {
+        seen = url instanceof Request ? url.url : url.toString();
+        form = init?.body as FormData;
+        return Promise.resolve(Response.json({ text: 'Anota Pedro Salazar' }));
+      },
+    });
+    expect(await stt.transcribe(new Uint8Array([1, 2]))).toBe('Anota Pedro Salazar');
+    expect(seen).toBe('https://api.otari.ai/api/v1/audio/transcriptions');
+    expect(form?.get('model')).toBe('alibaba/qwen3-asr-1.7b');
+  });
+
+  it('falls back to a second reader only when the first is unavailable', async () => {
+    const failing = {
+      name: 'muse',
+      readsImages: true,
+      readImage: () => Promise.reject(new IntakeUnavailableError('Muse answered 429')),
+      readText: () => Promise.reject(new Error('a bug')),
+    };
+    const otari = {
+      name: 'otari',
+      readsImages: true,
+      readImage: () => Promise.resolve({ kind: 'not_a_list' as const }),
+      readText: () => Promise.resolve({ kind: 'not_a_list' as const }),
+    };
+    const both = new FallbackIntakeReader(failing, otari);
+    expect(both.name).toBe('muse+otari');
+    await expect(both.readImage(new Uint8Array(), 'image/jpeg')).resolves.toEqual({ kind: 'not_a_list' });
+    // A bug is not an outage: it surfaces instead of being hidden by the second reader.
+    await expect(both.readText('x')).rejects.toThrow('a bug');
+
+    const speech = new FallbackSpeechToText(
+      { transcribe: () => Promise.reject(new IntakeUnavailableError('down')) },
+      { transcribe: () => Promise.resolve('hola') },
+    );
+    await expect(speech.transcribe(new Uint8Array())).resolves.toBe('hola');
   });
 });

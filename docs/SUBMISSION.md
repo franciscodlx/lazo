@@ -82,6 +82,11 @@ All places and people in the demo are fictional.
   inference") that pins Meta Muse, sets low reasoning effort, caps tokens and limits each visitor
   and the day; BYOK (Otari, OpenRouter, any OpenAI-compatible router) for visitors who want it.
   Muse also reads list photos (vision, strict JSON schema) and voice (speech recognition).
+- **Otari as the second provider, measured:** when Muse's account is spent or its key refused, chat,
+  staff photo and voice intake and visitor voice all go through Otari, and the spent provider rests
+  for 10 minutes instead of failing every message. With Muse broken on purpose, the judges' Stage 1
+  check still passed, answered by Otari's model. Otari runs the same intake evals with the same
+  floors: 100 % of rows found, none invented, 96.4 % of fields, about US$0.002 a run.
 - **Field-ready:** Spanish and English everywhere, speak-instead-of-typing, read-aloud with the
   browser's own voice, a staff PWA with an IndexedDB queue and idempotent registration.
 - **Anyone can open a place:** an "Open your place" page gives a shelter its configuration, a
@@ -157,7 +162,7 @@ place; listing Lazo places in the NANDA Index.
 ## Built with
 
 TypeScript · Node.js · Express · SQLite · esbuild · the Open Agentic Web reference runtime
-(nsdeploy) · Neuro SAN HOCON · Meta Muse (chat, vision, speech recognition) · WebCrypto Ed25519 ·
+(nsdeploy) · Neuro SAN HOCON · Meta Muse (chat, vision, speech recognition) · Mozilla Otari (fallback chat, vision, speech) · WebCrypto Ed25519 ·
 IndexedDB · Service Workers · Web Speech API · Playwright · axe-core · Vitest · Docker ·
 Cloudflare Tunnel
 
@@ -167,8 +172,15 @@ Lazo was created from scratch during the submission period (first commit 2026-12
 
 ## Otari (optional field)
 
-The sites offer hosted Otari as the bring-your-own-key router in ⚙ AI model settings; the default
-inference is the site-funded Muse router. {{OTARI_EMAIL_AND_FEEDBACK — fill only if you used Otari}}
+Otari account email: {{OTARI_EMAIL}}
+
+Lazo uses Otari as the second provider for every model call (chat, vision, speech), and visitors can
+pick hosted Otari as their own router. A problem we faced: `/models` lists `alibaba/qwen3.8-flash`
+with image input, but every photo we sent it returned 502 "All upstream providers failed", and
+`qwen3.7-plus` returned 424 "provider rejected the gateway's credentials". We only found out by
+calling each model. A live per-model status, or an error that named the modality or upstream that
+failed, would have saved that time. What worked well: `usage.cost_usd` on every response, which let
+our evals report the exact cost of a run.
 
 ## Additional tools shared with the community
 

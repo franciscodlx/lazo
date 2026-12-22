@@ -318,6 +318,98 @@ describe('a fallback provider (ADR 0017)', () => {
     expect((await request(app).get('/v1/status')).body).toMatchObject({ upstream: 'quota', fallback: 'ok' });
   });
 
+  it('rests a spent first provider for ten minutes, then tries it again (ADR 0021)', async () => {
+    let now = Date.parse('2027-01-05T10:00:00Z');
+    const urls: string[] = [];
+    const fetcher = ((url: string) => {
+      urls.push(url);
+      return Promise.resolve(
+        url.startsWith('https://muse.example')
+          ? new Response(JSON.stringify({ error: { type: 'insufficient_quota' } }), { status: 429 })
+          : new Response('data: {"ok":true}\n\n', { status: 200 }),
+      );
+    }) as unknown as typeof fetch;
+    const app = express();
+    app.use(
+      '/v1',
+      llmRouter({
+        upstream: 'https://muse.example/v1',
+        apiKey: 'muse-key',
+        policy: { model: 'muse-spark-1.3' },
+        fetch: fetcher,
+        now: () => now,
+        log: () => undefined,
+        fallback: { upstream: 'https://other.example/v1', apiKey: 'other-key', model: 'other-model' },
+      }),
+    );
+    const first = await request(app).post('/v1/chat/completions').send(chat).expect(200);
+    expect(first.headers['x-lazo-model-route']).toBe('fallback');
+    expect(urls).toHaveLength(2);
+
+    // While it rests, messages go straight to the fallback: no refusal to wait for each time.
+    now += 60_000;
+    await request(app).post('/v1/chat/completions').send(chat).expect(200);
+    expect(urls.slice(2)).toEqual(['https://other.example/v1/chat/completions']);
+    expect((await request(app).get('/v1/status')).body).toMatchObject({
+      upstream: 'quota',
+      route: 'fallback',
+      retryPrimaryAt: '2027-01-05T10:10:00.000Z',
+    });
+
+    // Ten minutes after the refusal, one message tries the first provider again.
+    now = Date.parse('2027-01-05T10:10:01Z');
+    await request(app).post('/v1/chat/completions').send(chat).expect(200);
+    expect(urls.slice(3)).toEqual([
+      'https://muse.example/v1/chat/completions',
+      'https://other.example/v1/chat/completions',
+    ]);
+  });
+
+  it('a refused key is named for the operator and rested too; a busy provider is not rested', async () => {
+    const logs: string[] = [];
+    let status = 401;
+    const urls: string[] = [];
+    const fetcher = ((url: string) => {
+      urls.push(url);
+      return Promise.resolve(
+        url.startsWith('https://muse.example')
+          ? new Response('{}', { status })
+          : new Response('data: {"ok":true}\n\n', { status: 200 }),
+      );
+    }) as unknown as typeof fetch;
+    const router = (log: (line: string) => void) => {
+      const app = express();
+      app.use(
+        '/v1',
+        llmRouter({
+          upstream: 'https://muse.example/v1',
+          apiKey: 'bad-key',
+          policy: { model: 'm' },
+          fetch: fetcher,
+          log,
+          fallback: { upstream: 'https://other.example/v1', apiKey: 'k', model: 'x' },
+        }),
+      );
+      return app;
+    };
+    const app = router((line) => logs.push(line));
+    await request(app).post('/v1/chat/completions').send(chat).expect(200);
+    expect(logs).toEqual([expect.stringContaining("refused the site's key")]);
+    expect((await request(app).get('/v1/status')).body).toMatchObject({ upstream: 'key', route: 'fallback' });
+
+    status = 429;
+    urls.length = 0;
+    const busy = router(() => undefined);
+    await request(busy).post('/v1/chat/completions').send(chat).expect(200);
+    await request(busy).post('/v1/chat/completions').send(chat).expect(200);
+    // "Busy" passes in a minute: each message still tries the first provider.
+    expect(urls.filter((u) => u.startsWith('https://muse.example'))).toHaveLength(2);
+    expect((await request(busy).get('/v1/status')).body).toMatchObject({
+      upstream: 'busy',
+      route: 'primary',
+    });
+  });
+
   it('works with only a fallback configured, and says so when both fail', async () => {
     const down = (() => Promise.resolve(new Response('{}', { status: 500 }))) as unknown as typeof fetch;
     const app = express();

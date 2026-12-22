@@ -13,6 +13,12 @@ export interface VoiceOptions {
   readonly perDay?: number;
   readonly fetch?: typeof fetch;
   readonly now?: () => number;
+  /**
+   * A second provider's OpenAI-compatible `/audio/transcriptions` (Otari's qwen3-asr, ADR 0021),
+   * tried once when Muse refuses or fails.
+   */
+  readonly fallback?:
+    { readonly upstream: string; readonly apiKey: string; readonly model: string } | undefined;
 }
 
 /**
@@ -29,7 +35,8 @@ export function voiceRouter(options: VoiceOptions): express.Router {
   const perDay = options.perDay ?? 500;
   const minutes = new Map<string, { start: number; count: number }>();
   let day = { key: '', count: 0 };
-  const on = options.apiKey !== undefined && options.apiKey.length > 0;
+  const primary = options.apiKey !== undefined && options.apiKey.length > 0;
+  const on = primary || options.fallback !== undefined;
 
   const router = express.Router();
   router.get('/', (_req, res) => {
@@ -71,35 +78,61 @@ export function voiceRouter(options: VoiceOptions): express.Router {
         refuse(413, `Keep it under ${maxSeconds} seconds.`);
         return;
       }
-      const form = new FormData();
-      const request = {
-        mode: 'PUSH_TO_TALK',
-        model: options.model,
-        audioEncoding: 'WAV',
-        languageBias: ['Spanish', 'English'],
-      };
-      form.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }));
-      form.append('audio', new File([wav], 'voice.wav', { type: 'audio/wav' }));
-      try {
-        const upstream = await send(`${options.upstream.replace(/\/$/, '')}/asr/transcribe`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${options.apiKey}`, Accept: 'application/json' },
-          body: form,
-          signal: AbortSignal.timeout(45_000),
-        });
-        if (!upstream.ok) {
-          if ((await classifyFailure(upstream)) === 'quota') {
-            refuse(503, "This site's voice allowance is used up for now. Please type instead.");
+      // Muse first; a second provider once if Muse refuses or fails (ADR 0021).
+      let failure: Awaited<ReturnType<typeof classifyFailure>> = 'down';
+      if (primary) {
+        const form = new FormData();
+        const request = {
+          mode: 'PUSH_TO_TALK',
+          model: options.model,
+          audioEncoding: 'WAV',
+          languageBias: ['Spanish', 'English'],
+        };
+        form.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }));
+        form.append('audio', new File([wav], 'voice.wav', { type: 'audio/wav' }));
+        try {
+          const upstream = await send(`${options.upstream.replace(/\/$/, '')}/asr/transcribe`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${options.apiKey}`, Accept: 'application/json' },
+            body: form,
+            signal: AbortSignal.timeout(45_000),
+          });
+          if (upstream.ok) {
+            const body = (await upstream.json()) as { transcript?: unknown };
+            res.json({ text: typeof body.transcript === 'string' ? body.transcript.trim() : '' });
             return;
           }
-          refuse(502, 'The voice service did not answer. Please try again, or type instead.');
-          return;
+          failure = await classifyFailure(upstream);
+        } catch {
+          failure = 'down';
         }
-        const body = (await upstream.json()) as { transcript?: unknown };
-        res.json({ text: typeof body.transcript === 'string' ? body.transcript.trim() : '' });
-      } catch {
-        refuse(502, 'The voice service did not answer. Please try again, or type instead.');
       }
+      const fb = options.fallback;
+      if (fb !== undefined) {
+        const form = new FormData();
+        form.append('model', fb.model);
+        form.append('file', new File([wav], 'voice.wav', { type: 'audio/wav' }));
+        try {
+          const second = await send(`${fb.upstream.replace(/\/$/, '')}/audio/transcriptions`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${fb.apiKey}`, Accept: 'application/json' },
+            body: form,
+            signal: AbortSignal.timeout(45_000),
+          });
+          if (second.ok) {
+            const body = (await second.json()) as { text?: unknown };
+            res.json({ text: typeof body.text === 'string' ? body.text.trim() : '' });
+            return;
+          }
+        } catch {
+          // Both failed: say so below.
+        }
+      }
+      if (failure === 'quota') {
+        refuse(503, "This site's voice allowance is used up for now. Please type instead.");
+        return;
+      }
+      refuse(502, 'The voice service did not answer. Please try again, or type instead.');
     },
   );
   return router;
