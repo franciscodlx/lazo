@@ -89,6 +89,11 @@ All places and people in the demo are fictional.
   left and finished requests after 90 days; everything 14 days after staff close the emergency); every
   staff change is hash-chained, without names, with a signed head anyone can keep. A
   [threat model](THREAT-MODEL.md) maps 15 threats to the tests that answer them.
+- **Built for the field, with numbers:** one search survives a place down, a place too slow and a
+  tampered answer at once, and says which; pages are usable in ~3.5 s on slow 3G with a slow CPU
+  (budget enforced in CI); staff open the Excel lists they already keep (CSV or pasted cells, read by
+  rules, no model); k6 shows a place with 2000 people answering 60 searches/s at p95 7.6 ms, and one
+  connection hammering it gets exactly 30 a minute.
 - **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 12 ADRs, ~190
   unit/integration tests, 26 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop and
   phone, a container smoke test that runs the Stage 1 check inside the production image, one

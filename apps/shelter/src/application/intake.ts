@@ -1,5 +1,5 @@
 import { matchPerson, rankCandidates, type PersonDescriptor } from '@lazo/match';
-import { draftToPerson, INTAKE_LIMITS, type DraftRow } from '../domain/intake.ts';
+import { draftToPerson, INTAKE_LIMITS, type DraftRow, rowsFromTable } from '../domain/intake.ts';
 import { imageType, speechWavSeconds, type ImageType } from '../domain/media.ts';
 import { fail, ok, type Result } from '../domain/result.ts';
 import type { ResidentRepository, TracingRequestRepository } from './ports.ts';
@@ -69,6 +69,8 @@ export class ReadIntake {
   async execute(source: IntakeSource): Promise<Result<IntakeResult, IntakeError>> {
     let reading: IntakeReading;
     let transcript: string | undefined;
+    let readerName = this.reader.name;
+    let limit: number = INTAKE_LIMITS.rows;
     try {
       switch (source.kind) {
         case 'image': {
@@ -92,6 +94,15 @@ export class ReadIntake {
         case 'text': {
           const text = source.text.trim();
           if (text.length === 0) return fail('empty');
+          if (text.length > INTAKE_LIMITS.tableChars) return fail('too_long');
+          // A spreadsheet is read by rules, never sent to a model (ADR 0015).
+          const table = rowsFromTable(text);
+          if (table !== undefined) {
+            reading = { kind: 'rows', rows: table };
+            readerName = 'table';
+            limit = INTAKE_LIMITS.tableRows;
+            break;
+          }
           if (text.length > INTAKE_LIMITS.textChars) return fail('too_long');
           reading = await this.reader.readText(text);
           break;
@@ -103,9 +114,9 @@ export class ReadIntake {
     }
     if (reading.kind === 'not_a_list' || reading.rows.length === 0) return fail('not_a_list');
     return ok({
-      reader: this.reader.name,
+      reader: readerName,
       transcript,
-      drafts: reading.rows.slice(0, INTAKE_LIMITS.rows).map((row) => this.draft(row)),
+      drafts: reading.rows.slice(0, limit).map((row) => this.draft(row)),
     });
   }
 

@@ -73,6 +73,24 @@
             ></textarea>
             <button type="submit" class="secondary" data-es="Leer la lista">Read the list</button>
           </form>
+          <div class="intake-file">
+            <input
+              id="intake-file"
+              class="visually-hidden"
+              type="file"
+              accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+            />
+            <label class="button-like" for="intake-file" data-es="Abrir una hoja de cálculo (.csv)"
+              >Open a spreadsheet (.csv)</label
+            >
+            <p
+              class="muted"
+              data-es="De Excel: Archivo → Guardar como → CSV. O copia las celdas y pégalas arriba, con la fila de encabezados (Nombre, Apellido paterno, Edad…)."
+            >
+              From Excel: File → Save as → CSV. Or copy the cells and paste them above, with the header row
+              (Name, Surname, Age…).
+            </p>
+          </div>
           <p id="intake-status" role="status" aria-live="polite"></p>
           <div id="intake-drafts"></div>
         </section>

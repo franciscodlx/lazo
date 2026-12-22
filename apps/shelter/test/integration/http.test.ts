@@ -625,3 +625,26 @@ describe('audit log robustness', () => {
     }
   });
 });
+
+describe('spreadsheet intake (ADR 0015)', () => {
+  it('reads a 250-row CSV by rules, past the 16 kB body limit, with no model', async () => {
+    const ctx = await setup();
+    const staff = await staffAgent(ctx.app);
+    const body = Array.from(
+      { length: 250 },
+      (_v, i) =>
+        `Persona${i};Apellido${i};Segundo${i};${20 + (i % 60)};F;Colonia Centro de la ciudad número ${i}`,
+    ).join('\n');
+    const text = `Nombre;Apellido paterno;Apellido materno;Edad;Sexo;Procedencia\n${body}`;
+    expect(text.length).toBeGreaterThan(16_000);
+    const read = await staff.post('/api/staff/intake/text').send({ text }).expect(200);
+    const result = read.body as { reader: string; drafts: { row: { givenNames: string; sex: string } }[] };
+    expect(result.reader).toBe('table');
+    expect(result.drafts).toHaveLength(250);
+    expect(result.drafts[249]?.row).toMatchObject({ givenNames: 'Persona249', sex: 'female' });
+    await staff
+      .post('/api/staff/intake/text')
+      .send({ text: `Nombre,Edad\n${'x,1\n'.repeat(12_000)}` })
+      .expect(400);
+  });
+});

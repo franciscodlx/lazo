@@ -41,6 +41,7 @@ await build({
   target: 'es2022',
   chunkNames: 'chunks/[name]-[hash]',
   legalComments: 'none',
+  minify: true,
   logLevel: 'warning',
 });
 cpSync(join(skillDir, 'runtime'), join(out, 'runtime'), { recursive: true });

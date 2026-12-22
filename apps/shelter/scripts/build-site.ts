@@ -100,6 +100,7 @@ export async function buildSite(id: string): Promise<string> {
     chunkNames: 'chunks/[name]-[hash]',
     define: { __LAZO_DESK_ORIGINS__: JSON.stringify(deskOrigins()) },
     legalComments: 'none',
+    minify: true,
     logLevel: 'warning',
   });
 
@@ -121,6 +122,7 @@ export async function buildSite(id: string): Promise<string> {
       ]),
     },
     legalComments: 'none',
+    minify: true,
     logLevel: 'warning',
   });
   cpSync(join(skillDir, 'runtime'), join(out, 'runtime'), { recursive: true });

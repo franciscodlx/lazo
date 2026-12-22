@@ -1,4 +1,6 @@
-import { config, z } from 'zod';
+// zod/mini, not zod: this package reaches every Lazo page, and full zod (with every locale) was 95 %
+// of the desk's script. Same checks, a twentieth of the bytes (ADR 0015).
+import * as z from 'zod/mini';
 import type { Age, MatchBand, MatchReason, PersonDescriptor } from '@lazo/match';
 
 /**
@@ -6,19 +8,21 @@ import type { Age, MatchBand, MatchReason, PersonDescriptor } from '@lazo/match'
  * to compile it with `new Function`, and its probe shows up as a blocked-script error. jitless
  * turns that off for every schema, so it must run before the first one below.
  */
-config({ jitless: true });
+z.config({ jitless: true });
 
 /** Version tag carried by every Lazo message, so a site can refuse what it does not speak. */
 export const PROTOCOL = 'lazo/1';
 
-const name = (max: number) => z.string().trim().min(1).max(max);
+const name = (max: number) => z.string().check(z.trim(), z.minLength(1), z.maxLength(max));
+const text = (min: number, max: number) => z.string().check(z.minLength(min), z.maxLength(max));
+const years = () => z.int().check(z.minimum(0), z.maximum(120));
+const placeId = () => z.string().check(z.regex(/^[a-z0-9-]{3,40}$/));
 
 export const AgeSchema = z.union([
-  z.object({ years: z.number().int().min(0).max(120) }).strict(),
+  z.strictObject({ years: years() }),
   z
-    .object({ min: z.number().int().min(0).max(120), max: z.number().int().min(0).max(120) })
-    .strict()
-    .refine((range) => range.min <= range.max, { error: 'min must not exceed max' }),
+    .strictObject({ min: years(), max: years() })
+    .check(z.refine((range) => range.min <= range.max, { error: 'min must not exceed max' })),
 ]);
 export type WireAge = z.infer<typeof AgeSchema>;
 
@@ -27,16 +31,14 @@ export type WireAge = z.infer<typeof AgeSchema>;
  * family's own name, phone or address (those stay in the family's browser or are typed into the
  * shelter's own window).
  */
-export const PersonQuerySchema = z
-  .object({
-    givenNames: name(60),
-    firstSurname: name(40).optional(),
-    secondSurname: name(40).optional(),
-    age: AgeSchema.optional(),
-    sex: z.enum(['female', 'male']).optional(),
-    hometown: name(60).optional(),
-  })
-  .strict();
+export const PersonQuerySchema = z.strictObject({
+  givenNames: name(60),
+  firstSurname: z.optional(name(40)),
+  secondSurname: z.optional(name(40)),
+  age: z.optional(AgeSchema),
+  sex: z.optional(z.enum(['female', 'male'])),
+  hometown: z.optional(name(60)),
+});
 export type PersonQuery = z.infer<typeof PersonQuerySchema>;
 
 export function toDescriptor(query: PersonQuery): PersonDescriptor {
@@ -113,57 +115,48 @@ export interface TracingStatus {
 export const ShelterKindSchema = z.enum(['shelter', 'hospital', 'field_post']);
 export type ShelterKind = z.infer<typeof ShelterKindSchema>;
 
-export const PublicKeySchema = z
-  .object({ kty: z.literal('OKP'), crv: z.literal('Ed25519'), x: z.string().min(40).max(50) })
-  .strict();
+export const PublicKeySchema = z.strictObject({
+  kty: z.literal('OKP'),
+  crv: z.literal('Ed25519'),
+  x: text(40, 50),
+});
 export type PublicKey = z.infer<typeof PublicKeySchema>;
 
 /** Published at /.well-known/lazo-shelter.json: who runs this site and the key its answers carry. */
-export const ShelterIdentitySchema = z
-  .object({
-    protocol: z.literal(PROTOCOL),
-    id: z.string().regex(/^[a-z0-9-]{3,40}$/),
-    name: name(80),
-    kind: ShelterKindSchema,
-    locality: name(80),
-    operator: name(120),
-    keyId: z.string().min(8).max(64),
-    publicKey: PublicKeySchema,
-    /** Signed key rotations, oldest first: each signed by the key it replaces (ADR 0014). */
-    succession: z
-      .array(z.lazy(() => KeySuccessionSchema))
-      .max(20)
-      .optional(),
-  })
-  .strict();
+export const ShelterIdentitySchema = z.strictObject({
+  protocol: z.literal(PROTOCOL),
+  id: placeId(),
+  name: name(80),
+  kind: ShelterKindSchema,
+  locality: name(80),
+  operator: name(120),
+  keyId: text(8, 64),
+  publicKey: PublicKeySchema,
+  /** Signed key rotations, oldest first: each signed by the key it replaces (ADR 0014). */
+  succession: z.optional(z.array(z.lazy(() => KeySuccessionSchema)).check(z.maxLength(20))),
+});
 export type ShelterIdentity = z.infer<typeof ShelterIdentitySchema>;
 
 /** "My key `fromKeyId` is replaced by `toPublicKey`", signed by the old key (ADR 0014). */
-export const KeySuccessionSchema = z
-  .object({
-    payload: z
-      .object({
-        type: z.literal('lazo/key-succession'),
-        shelterId: z.string().regex(/^[a-z0-9-]{3,40}$/),
-        fromKeyId: z.string().min(8).max(64),
-        toKeyId: z.string().min(8).max(64),
-        toPublicKey: PublicKeySchema,
-        at: z.iso.datetime(),
-      })
-      .strict(),
-    keyId: z.string().min(8).max(64),
-    signature: z.string().min(40).max(200),
-  })
-  .strict();
+export const KeySuccessionSchema = z.strictObject({
+  payload: z.strictObject({
+    type: z.literal('lazo/key-succession'),
+    shelterId: placeId(),
+    fromKeyId: text(8, 64),
+    toKeyId: text(8, 64),
+    toPublicKey: PublicKeySchema,
+    at: z.iso.datetime(),
+  }),
+  keyId: text(8, 64),
+  signature: text(40, 200),
+});
 export type KeySuccession = z.infer<typeof KeySuccessionSchema>;
 
 /** A key a directory no longer trusts, whatever signed it (ADR 0014). */
-export const RevokedKeySchema = z
-  .object({
-    keyId: z.string().min(8).max(64),
-    placeId: z.string().min(1).max(40),
-    reason: z.string().min(1).max(200),
-    at: z.iso.datetime(),
-  })
-  .strict();
+export const RevokedKeySchema = z.strictObject({
+  keyId: text(8, 64),
+  placeId: text(1, 40),
+  reason: text(1, 200),
+  at: z.iso.datetime(),
+});
 export type RevokedKey = z.infer<typeof RevokedKeySchema>;

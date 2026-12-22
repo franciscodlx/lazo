@@ -7,7 +7,12 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { llmRouter, voiceRouter } from '@lazo/llm-proxy';
 import { shelterIdentity } from '../application/shelter-info.ts';
-import { loadShelterConfig, productionProblems, retentionPolicy } from '../infrastructure/config.ts';
+import {
+  loadShelterConfig,
+  productionProblems,
+  requestLimits,
+  retentionPolicy,
+} from '../infrastructure/config.ts';
 import { loadOrCreateKeys, loadSuccession } from '../infrastructure/keys.ts';
 import {
   openDatabase,
@@ -96,6 +101,7 @@ const app = createApp({
   sessions,
   siteDir,
   trustProxy: process.env['TRUST_PROXY'] === '1',
+  limits: requestLimits(process.env),
   secureCookies: production,
   voice: voiceRouter({
     upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',

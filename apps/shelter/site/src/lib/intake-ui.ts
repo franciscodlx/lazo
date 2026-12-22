@@ -7,7 +7,7 @@ import { ApiError, call } from './api.ts';
 import { byId, el, tr } from '@lazo/web-kit';
 import { photoToJpeg, startRecording, type Recording } from './media.ts';
 import { registerOrQueue } from './outbox.ts';
-import { rowsFromText } from '../../../src/domain/intake.ts';
+import { INTAKE_LIMITS, rowsFromText } from '../../../src/domain/intake.ts';
 
 interface WirePerson {
   givenNames?: string;
@@ -155,6 +155,32 @@ export function wireIntake(announce: (text: string) => void, refresh: () => Prom
   });
 
   const form = byId('intake-text-form') as HTMLFormElement;
+  // A spreadsheet saved as CSV goes through the same text path: rules read it, no model (ADR 0015).
+  const file = byId('intake-file') as HTMLInputElement;
+  file.addEventListener('change', () => {
+    const chosen = file.files?.[0];
+    file.value = '';
+    if (chosen === undefined) return;
+    const status = byId('intake-status');
+    if (/\.xlsx?$/i.test(chosen.name)) {
+      status.textContent = tr(
+        'That is an Excel file. In Excel choose File → Save as → CSV, then open the .csv here, or copy the cells and paste them in the box.',
+        'Ese es un archivo de Excel. En Excel elige Archivo → Guardar como → CSV y abre aquí el .csv, o copia las celdas y pégalas en el cuadro.',
+      );
+      return;
+    }
+    if (chosen.size > INTAKE_LIMITS.tableChars * 2) {
+      status.textContent = tr(
+        `That file is too big: up to ${INTAKE_LIMITS.tableRows} people at a time. Split it in parts.`,
+        `Ese archivo es demasiado grande: hasta ${INTAKE_LIMITS.tableRows} personas a la vez. Divídelo en partes.`,
+      );
+      return;
+    }
+    void chosen.text().then((text) => {
+      (byId('intake-text') as HTMLTextAreaElement).value = text;
+      form.requestSubmit();
+    });
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = (byId('intake-text') as HTMLTextAreaElement).value;

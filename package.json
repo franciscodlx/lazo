@@ -25,7 +25,8 @@
     "dev": "node scripts/dev.mjs",
     "container:smoke": "deploy/container-smoke.sh",
     "deploy:homelab": "deploy/deploy.sh",
-    "screenshots": "playwright test -c playwright.screenshots.config.ts"
+    "screenshots": "playwright test -c playwright.screenshots.config.ts",
+    "load": "scripts/load.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

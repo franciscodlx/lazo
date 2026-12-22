@@ -95,6 +95,8 @@ export function createApp(options: AppOptions): express.Express {
   // The model router takes whole conversations, so it parses its own (larger) bodies first.
   if (options.llm !== undefined) app.use('/api/llm/v1', options.llm);
   if (options.voice !== undefined) app.use('/api/voice', options.voice);
+  // A spreadsheet pasted or opened in the console may be up to 40 000 characters (ADR 0015).
+  app.use('/api/staff/intake/text', express.json({ limit: '96kb' }));
   app.use(express.json({ limit: '16kb' }));
 
   // --- Public API: any agentic site, any origin (no cookies, no credentials) -------------------

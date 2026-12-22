@@ -22,6 +22,9 @@ export interface DraftRow {
 export const INTAKE_LIMITS = {
   rows: 60,
   textChars: 4000,
+  /** A spreadsheet (CSV, or cells pasted from Excel) is read by rules, so it may be longer. */
+  tableRows: 300,
+  tableChars: 40_000,
   imageBytes: 8 * 1024 * 1024,
   voiceSeconds: 120,
 } as const;
@@ -140,6 +143,8 @@ export function splitFullName(
  *   "Lupe Hernandes, ~68, F, San Juan de Aragón"
  */
 export function rowsFromText(text: string): DraftRow[] {
+  const table = rowsFromTable(text);
+  if (table !== undefined) return table;
   return text
     .split(/\r?\n/)
     .map((line) => line.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
@@ -157,4 +162,140 @@ export function rowsFromText(text: string): DraftRow[] {
       }
       return { ...row, note: notes.join(', ') };
     });
+}
+
+type Column = 'full' | 'given' | 'first' | 'second' | 'surnames' | 'age' | 'sex' | 'hometown' | 'note';
+
+/** Header words staff use, folded (no accents, lower case, single spaces). */
+const HEADERS: Readonly<Record<string, Column>> = {
+  'nombre completo': 'full',
+  'nombre y apellidos': 'full',
+  'nombre y apellido': 'full',
+  'full name': 'full',
+  name: 'full',
+  persona: 'full',
+  nombre: 'given',
+  nombres: 'given',
+  'nombre s': 'given',
+  'given name': 'given',
+  'given names': 'given',
+  'first name': 'given',
+  'apellido paterno': 'first',
+  'primer apellido': 'first',
+  apellido: 'first',
+  surname: 'first',
+  'last name': 'first',
+  'family name': 'first',
+  'apellido materno': 'second',
+  'segundo apellido': 'second',
+  'second surname': 'second',
+  apellidos: 'surnames',
+  surnames: 'surnames',
+  edad: 'age',
+  age: 'age',
+  anos: 'age',
+  'edad aprox': 'age',
+  'edad aproximada': 'age',
+  sexo: 'sex',
+  sex: 'sex',
+  genero: 'sex',
+  gender: 'sex',
+  procedencia: 'hometown',
+  origen: 'hometown',
+  'lugar de origen': 'hometown',
+  colonia: 'hometown',
+  municipio: 'hometown',
+  alcaldia: 'hometown',
+  domicilio: 'hometown',
+  hometown: 'hometown',
+  from: 'hometown',
+  notas: 'note',
+  nota: 'note',
+  observaciones: 'note',
+  comentarios: 'note',
+  notes: 'note',
+  note: 'note',
+};
+
+const foldHeader = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/** Splits one line of delimited text, honouring double quotes ("a, b" and "" inside quotes). */
+export function splitDelimited(line: string, delimiter: string): string[] {
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line.charAt(i);
+    if (quoted) {
+      if (char === '"' && line.charAt(i + 1) === '"') {
+        cell += '"';
+        i++;
+      } else if (char === '"') quoted = false;
+      else cell += char;
+    } else if (char === '"' && cell.trim() === '') {
+      quoted = true;
+      cell = '';
+    } else if (char === delimiter) {
+      cells.push(cell.trim());
+      cell = '';
+    } else cell += char;
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+/**
+ * Reads a spreadsheet: CSV (comma or semicolon, as Excel saves it in Spanish) or cells pasted from
+ * Excel or Google Sheets (tabs). The first line must be a header naming at least a name column
+ * (full name or given name); unknown columns go to the note. Returns undefined when the text is not
+ * such a table, so free-text lists keep their own reader. No model is involved (ADR 0015).
+ */
+export function rowsFromTable(text: string): DraftRow[] | undefined {
+  const lines = text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0);
+  const [header, ...body] = lines;
+  if (header === undefined || body.length === 0) return undefined;
+  const delimiter = ['\t', ';', ','].find((d) => splitDelimited(header, d).length >= 2);
+  if (delimiter === undefined) return undefined;
+  const names = splitDelimited(header, delimiter);
+  const columns = names.map((name) => HEADERS[foldHeader(name)]);
+  if (!columns.includes('full') && !columns.includes('given')) return undefined;
+  if (columns.filter((c) => c !== undefined).length < 2) return undefined;
+  return body.slice(0, INTAKE_LIMITS.tableRows).map((raw) => {
+    const cells = splitDelimited(raw, delimiter);
+    const get = (column: Column) =>
+      cells
+        .filter((_cell, i) => columns[i] === column)
+        .join(' ')
+        .trim();
+    const full = get('full');
+    const surnames = splitFullName(`x ${get('surnames')}`);
+    const name =
+      full.length > 0
+        ? splitFullName(full)
+        : {
+            givenNames: get('given'),
+            firstSurname: get('first') || surnames.firstSurname,
+            secondSurname: get('second') || surnames.secondSurname,
+          };
+    const unknown = cells
+      .map((cell, i) => (columns[i] === undefined && cell.length > 0 ? `${names[i] ?? ''}: ${cell}` : ''))
+      .filter((cell) => cell.length > 0);
+    return {
+      raw,
+      ...name,
+      ageText: get('age'),
+      sex: parseSex(get('sex')) ?? '',
+      hometown: get('hometown'),
+      note: [get('note'), ...unknown].filter((n) => n.length > 0).join(', '),
+    };
+  });
 }

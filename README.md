@@ -97,6 +97,7 @@ pnpm e2e       # Playwright + axe (WCAG 2.2 AA): 4 sites on their own origins, d
 pnpm conformance http://localhost:7330/ --local-site   # the judges' Stage 1 check (pnpm dev running)
 pnpm container:smoke   # the production image, tested as deployed
 pnpm screenshots       # regenerates docs/screenshots/
+pnpm load              # k6 load and abuse tests against two throwaway places (Docker)
 ```
 
 Deploying: [docs/DEPLOY.md](docs/DEPLOY.md).
@@ -128,9 +129,9 @@ Built in iterations, each with tests, an ADR and its own commit.
 | 6   | Field-ready: Spanish and English, voice for families, an offline staff console (PWA), accessibility (axe)                                                                                                                | Done   |
 | 7   | Submission: architecture diagram, screenshots, video script, Devpost text, registry rows ([docs/REGISTRY.md](docs/REGISTRY.md))                                                                                          | Done   |
 | 8   | Interoperability: Ayuda CDMX, a site that is not Lazo, finds the places through the desk's directory and calls their networks ([ADR 0013](docs/adr/0013-a-site-that-is-not-lazo.md), [docs/INTEROP.md](docs/INTEROP.md)) | Done   |
-| 9   | Long-term trust: signed key rotation and revocation, data that expires when an emergency closes, a hash-chained audit log, a threat model                                                                                | Next   |
-| 10  | Field robustness: load and chaos tests (a place down, slow networks, bad signatures), a performance budget for low-end phones, CSV/Excel import                                                                          |        |
-| 11  | Measurable AI quality: evals for photo and voice intake, per-field accuracy, a regression gate                                                                                                                           |        |
+| 9   | Long-term trust: signed key rotation and revocation, data that expires when an emergency closes, a hash-chained change log, a [threat model](docs/THREAT-MODEL.md) ([ADR 0014](docs/adr/0014-long-term-trust.md))        | Done   |
+| 10  | Field robustness: chaos tests (a place down, too slow, tampered), pages 13× lighter with an enforced slow-3G budget, CSV/Excel lists, k6 load and abuse tests ([ADR 0015](docs/adr/0015-field-robustness.md))            | Done   |
+| 11  | Measurable AI quality: evals for photo and voice intake, per-field accuracy, a regression gate                                                                                                                           | Next   |
 
 ## License
 

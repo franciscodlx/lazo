@@ -17,7 +17,7 @@ export const ResidentInputSchema = z
     givenNames: z.string().trim().min(1).max(60),
     firstSurname: optionalText(60),
     secondSurname: optionalText(60),
-    age: AgeSchema.optional(),
+    age: z.optional(AgeSchema),
     /** An age as written on a list ("~70", "65-70"), read by the domain's rules. */
     ageText: optionalText(20),
     sex: z.enum(['female', 'male']).optional(),
