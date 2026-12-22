@@ -25,7 +25,7 @@ cd "$(dirname "$0")/.."
 source deploy/places.sh
 
 echo "→ copying sources to $TARGET:~/lazo/src"
-COPYFILE_DISABLE=1 tar czf - --exclude=node_modules --exclude=dist --exclude=.data --exclude=coverage \
+COPYFILE_DISABLE=1 tar --no-xattrs -czf - --exclude=node_modules --exclude=dist --exclude=.data --exclude=coverage \
   --exclude=test-results --exclude=playwright-report --exclude='*.pinned.json' \
   package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json eslint.base.mjs .prettierrc \
   Dockerfile .dockerignore packages apps vendor scripts docs/guidance deploy |
@@ -58,8 +58,10 @@ for port in 7331 7332 7333; do
   curl -sf "http://127.0.0.1:$port/healthz" >/dev/null || { echo "  place on $port did not start"; $COMPOSE logs --tail 40; exit 1; }
 done
 echo "  places up"
-if [ "$REPIN" = true ] || ! $COMPOSE run --rm -T --no-deps desk test -f /data/directory.pinned.json 2>/dev/null; then
-  $COMPOSE run --rm -T desk node server/pin.mjs --directory /app/directory/production.json --out /data/directory.pinned.json $PIN_ARGS
+# This script itself arrives on stdin: every `compose run` gets </dev/null, or it would read
+# (and swallow) the rest of the script.
+if [ "$REPIN" = true ] || ! $COMPOSE run --rm -T --no-deps desk test -f /data/directory.pinned.json </dev/null 2>/dev/null; then
+  $COMPOSE run --rm -T desk node server/pin.mjs --directory /app/directory/production.json --out /data/directory.pinned.json $PIN_ARGS </dev/null
 fi
 $COMPOSE up -d desk
 for _ in $(seq 1 60); do curl -sf http://127.0.0.1:7330/healthz | grep -q '"pinned":true' && break; sleep 2; done
@@ -68,7 +70,7 @@ echo "  desk up, directory pinned"
 if [ "$SEED" = true ]; then
   for id in $PLACE_IDS; do
     case "$id" in albergue-norte) p=7331 ;; hospital-sur) p=7332 ;; *) p=7333 ;; esac
-    $COMPOSE run --rm -T "$id" node server/seed.mjs --shelter "$id" --url "http://$id:$p"
+    $COMPOSE run --rm -T "$id" node server/seed.mjs --shelter "$id" --url "http://$id:$p" </dev/null
   done
 fi
 docker image prune -f >/dev/null
