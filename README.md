@@ -98,6 +98,7 @@ pnpm conformance http://localhost:7330/ --local-site   # the judges' Stage 1 che
 pnpm container:smoke   # the production image, tested as deployed
 pnpm screenshots       # regenerates docs/screenshots/
 pnpm load              # k6 load and abuse tests against two throwaway places (Docker)
+pnpm --filter @lazo/shelter evals:intake --reader muse   # intake evals on real Muse (costs tokens)
 ```
 
 Deploying: [docs/DEPLOY.md](docs/DEPLOY.md).
@@ -131,7 +132,7 @@ Built in iterations, each with tests, an ADR and its own commit.
 | 8   | Interoperability: Ayuda CDMX, a site that is not Lazo, finds the places through the desk's directory and calls their networks ([ADR 0013](docs/adr/0013-a-site-that-is-not-lazo.md), [docs/INTEROP.md](docs/INTEROP.md)) | Done   |
 | 9   | Long-term trust: signed key rotation and revocation, data that expires when an emergency closes, a hash-chained change log, a [threat model](docs/THREAT-MODEL.md) ([ADR 0014](docs/adr/0014-long-term-trust.md))        | Done   |
 | 10  | Field robustness: chaos tests (a place down, too slow, tampered), pages 13× lighter with an enforced slow-3G budget, CSV/Excel lists, k6 load and abuse tests ([ADR 0015](docs/adr/0015-field-robustness.md))            | Done   |
-| 11  | Measurable AI quality: evals for photo and voice intake, per-field accuracy, a regression gate                                                                                                                           | Next   |
+| 11  | Measurable AI quality: intake evals (photos, voice, text, spreadsheets) scored by code, a gate against a committed baseline, [docs/EVALS.md](docs/EVALS.md) ([ADR 0016](docs/adr/0016-measurable-intake-quality.md))     | Done   |
 
 ## License
 

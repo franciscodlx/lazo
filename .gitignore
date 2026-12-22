@@ -14,3 +14,4 @@ test-results/
 # Local pins change whenever a local shelter key is regenerated.
 apps/desk/directory/local.pinned.json
 apps/desk/directory/e2e.pinned.json
+apps/shelter/evals/intake/runs/

@@ -33,5 +33,5 @@ export default [
       'infrastructure implements ports; it does not know about HTTP.',
     ),
   },
-  { files: ['src/main/**/*.ts', 'scripts/**/*.ts'], rules: { 'no-console': 'off' } },
+  { files: ['src/main/**/*.ts', 'scripts/**/*.ts', 'evals/**/*.ts'], rules: { 'no-console': 'off' } },
 ];

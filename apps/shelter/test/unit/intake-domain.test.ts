@@ -5,6 +5,7 @@ import {
   parseSex,
   rowsFromText,
   splitFullName,
+  sexLetters,
 } from '../../src/domain/intake.ts';
 
 describe('parseAgeText: ages as people write them', () => {
@@ -30,10 +31,29 @@ describe('parseAgeText: ages as people write them', () => {
 
 describe('parseSex', () => {
   it('reads common words and leaves a lone M unknown', () => {
-    expect(['F', 'mujer', 'Female', 'fem.'].map(parseSex)).toEqual(['female', 'female', 'female', 'female']);
-    expect(['H', 'hombre', 'male', 'varón'].map(parseSex)).toEqual(['male', 'male', 'male', 'male']);
+    expect(['F', 'mujer', 'Female', 'fem.'].map((t) => parseSex(t))).toEqual([
+      'female',
+      'female',
+      'female',
+      'female',
+    ]);
+    expect(['H', 'hombre', 'male', 'varón'].map((t) => parseSex(t))).toEqual([
+      'male',
+      'male',
+      'male',
+      'male',
+    ]);
     expect(parseSex('M')).toBeUndefined();
     expect(parseSex('')).toBeUndefined();
+  });
+
+  it('reads a lone M from the list itself: F/M lists mean male, H/M lists mean mujer (ADR 0016)', () => {
+    expect(sexLetters(['F', 'M', '41'])).toBe('FM');
+    expect(sexLetters(['H', 'm.'])).toBe('HM');
+    expect(sexLetters(['M'])).toBeUndefined();
+    expect(sexLetters(['F', 'H', 'M'])).toBeUndefined();
+    expect(parseSex('M', 'FM')).toBe('male');
+    expect(parseSex('M', 'HM')).toBe('female');
   });
 });
 
@@ -79,7 +99,7 @@ describe('rowsFromText: a pasted list with no model', () => {
         firstSurname: 'Hernandes',
         secondSurname: '',
         ageText: '~68',
-        sex: 'F',
+        sex: 'female',
         hometown: 'San Juan de Aragón',
         note: '',
       },
@@ -89,7 +109,7 @@ describe('rowsFromText: a pasted list with no model', () => {
         firstSurname: 'Ruiz',
         secondSurname: 'Mora',
         ageText: '41',
-        sex: 'H',
+        sex: 'male',
         hometown: '',
         note: '',
       },
@@ -107,7 +127,34 @@ describe('rowsFromText: a pasted list with no model', () => {
   });
 
   it('caps very long lists', () => {
-    expect(rowsFromText(Array.from({ length: 80 }, (_, i) => `Persona ${i}`).join('\n'))).toHaveLength(60);
+    expect(rowsFromText(Array.from({ length: 80 }, () => 'Persona Desconocida').join('\n'))).toHaveLength(60);
+  });
+
+  it('a lone M never becomes a hometown, and an F/M list reads it as male (found by the evals)', () => {
+    const rows = rowsFromText('Lupe Hernandes, 68, F\nJosé Ruiz, 41, M, Iztapalapa');
+    expect(rows[1]).toMatchObject({ sex: 'male', hometown: 'Iztapalapa' });
+    expect(rowsFromText('José Ruiz, 41, M, Iztapalapa')[0]).toMatchObject({
+      sex: '',
+      hometown: 'Iztapalapa',
+      note: 'M (?)',
+    });
+  });
+
+  it('keeps given-name abbreviations in the name: "Rosa Ma. Luna" (found by the evals)', () => {
+    expect(rowsFromText('Rosa Ma. Luna, 58')[0]).toMatchObject({
+      givenNames: 'Rosa Ma.',
+      firstSurname: 'Luna',
+    });
+    expect(rowsFromText('Ma. Gpe. Hdz. Lopez, 67')[0]).toMatchObject({
+      givenNames: 'Ma. Gpe.',
+      firstSurname: 'Hdz.',
+      secondSurname: 'Lopez',
+    });
+  });
+
+  it('a notice is not a list (found by the evals)', () => {
+    expect(rowsFromText('Hoy la comida es a las 14:00 en el patio. Traigan sus platos.')).toEqual([]);
+    expect(rowsFromText('lupe hernandes, 68')).toHaveLength(1);
   });
 });
 

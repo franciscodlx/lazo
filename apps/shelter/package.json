@@ -16,7 +16,8 @@
     "e2e:server": "tsx scripts/build-site.ts --shelter albergue-norte && tsx src/main/server.ts",
     "seed": "tsx scripts/seed.ts",
     "intake:sample": "tsx --env-file-if-exists=../../.env scripts/intake-sample.ts",
-    "rotate-key": "tsx scripts/rotate-key.ts"
+    "rotate-key": "tsx scripts/rotate-key.ts",
+    "evals:intake": "tsx --env-file-if-exists=../../.env evals/run.ts"
   },
   "dependencies": {
     "@lazo/llm-proxy": "workspace:*",

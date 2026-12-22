@@ -30,7 +30,7 @@ describe('rowsFromTable', () => {
         hometown: 'San Juan de Aragón',
         note: '',
       },
-      expect.objectContaining({ givenNames: 'José Ángel', firstSurname: 'Ruiz', ageText: '41', sex: '' }),
+      expect.objectContaining({ givenNames: 'José Ángel', firstSurname: 'Ruiz', ageText: '41', sex: 'male' }),
     ]);
   });
 

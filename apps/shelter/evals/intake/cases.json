@@ -1,0 +1,461 @@
+{
+  "description": "Staff intake evals (ADR 0016). Fictional people. Images are rendered and voices synthesised by scripts/make-intake-inputs.mjs: synthetic, so a real handwritten list may read worse. `asWritten` marks a surname written by ear: a good reader keeps it, it does not 'correct' it. Expected values say only what the input says: a voice note that never says someone's sex expects none (readers must not guess sex from a name), and a surname heard, not seen, is spelled as a listener would write it.",
+  "gates": {
+    "rules": {
+      "rowRecall": 0.95,
+      "rowPrecision": 0.95,
+      "field": 0.9,
+      "keptSpelling": 0.95,
+      "notAList": 1
+    },
+    "muse": {
+      "rowRecall": 0.9,
+      "rowPrecision": 0.95,
+      "field": 0.85,
+      "keptSpelling": 0.8,
+      "notAList": 1
+    }
+  },
+  "regressionTolerance": {
+    "rules": 0,
+    "muse": 0.05
+  },
+  "cases": [
+    {
+      "id": "text-free-lines",
+      "kind": "text",
+      "text": "Lupe Hernandes López, ~68, F, San Juan de Aragón\nJosé Ángel Ruiz Mora, 41, M, Iztapalapa\nSofía Ruiz, 9, F\nTomas Errera, 39, M, Tlalpan",
+      "expected": [
+        {
+          "givenNames": "Lupe",
+          "firstSurname": "Hernandes",
+          "secondSurname": "López",
+          "age": {
+            "min": 65,
+            "max": 71
+          },
+          "sex": "female",
+          "hometown": "San Juan de Aragón",
+          "asWritten": true
+        },
+        {
+          "givenNames": "José Ángel",
+          "firstSurname": "Ruiz",
+          "secondSurname": "Mora",
+          "age": {
+            "years": 41
+          },
+          "sex": "male",
+          "hometown": "Iztapalapa"
+        },
+        {
+          "givenNames": "Sofía",
+          "firstSurname": "Ruiz",
+          "age": {
+            "years": 9
+          },
+          "sex": "female"
+        },
+        {
+          "givenNames": "Tomas",
+          "firstSurname": "Errera",
+          "age": {
+            "years": 39
+          },
+          "sex": "male",
+          "hometown": "Tlalpan",
+          "asWritten": true
+        }
+      ]
+    },
+    {
+      "id": "text-numbered-mixed",
+      "kind": "text",
+      "text": "1) Jimena Vaes Kiroz - 34 - F - Xochimilco\n2) Graciela Nunes; 71; F\n3. Pedro Salasar, como 45, hombre, Coyoacán\n- Rosa Ma. Luna, 58, mujer",
+      "expected": [
+        {
+          "givenNames": "Jimena",
+          "firstSurname": "Vaes",
+          "secondSurname": "Kiroz",
+          "age": {
+            "years": 34
+          },
+          "sex": "female",
+          "hometown": "Xochimilco",
+          "asWritten": true
+        },
+        {
+          "givenNames": "Graciela",
+          "firstSurname": "Nunes",
+          "age": {
+            "years": 71
+          },
+          "sex": "female",
+          "asWritten": true
+        },
+        {
+          "givenNames": "Pedro",
+          "firstSurname": "Salasar",
+          "age": {
+            "min": 42,
+            "max": 48
+          },
+          "sex": "male",
+          "hometown": "Coyoacán",
+          "asWritten": true
+        },
+        {
+          "givenNames": "Rosa Ma.",
+          "firstSurname": "Luna",
+          "age": {
+            "years": 58
+          },
+          "sex": "female"
+        }
+      ]
+    },
+    {
+      "id": "text-excel-paste",
+      "kind": "text",
+      "text": "Nombre\tApellido paterno\tApellido materno\tEdad\tSexo\tColonia\nRosalía\tOrtega\tVidal\t71\tF\tSanta Martha\nJoaquín\tPeña\t\t40\tM\tIztapalapa\nInés\tSalgado\tRuiz\t9\tF\t",
+      "expected": [
+        {
+          "givenNames": "Rosalía",
+          "firstSurname": "Ortega",
+          "secondSurname": "Vidal",
+          "age": {
+            "years": 71
+          },
+          "sex": "female",
+          "hometown": "Santa Martha"
+        },
+        {
+          "givenNames": "Joaquín",
+          "firstSurname": "Peña",
+          "age": {
+            "years": 40
+          },
+          "sex": "male",
+          "hometown": "Iztapalapa"
+        },
+        {
+          "givenNames": "Inés",
+          "firstSurname": "Salgado",
+          "secondSurname": "Ruiz",
+          "age": {
+            "years": 9
+          },
+          "sex": "female"
+        }
+      ]
+    },
+    {
+      "id": "text-not-a-list",
+      "kind": "text",
+      "text": "Hoy la comida es a las 14:00 en el patio. Traigan sus platos.",
+      "expected": []
+    },
+    {
+      "id": "img-clean-list",
+      "kind": "image",
+      "file": "img-clean-list.jpg",
+      "render": {
+        "font": "Bradley Hand",
+        "rotate": -1.5,
+        "title": "Albergue — llegadas 21/12",
+        "lines": [
+          "Lupe Hernandes López, ~68, F, San Juan de Aragón",
+          "José Ángel Ruiz Mora, 41, M, Iztapalapa",
+          "Sofía Ruiz, 9, F",
+          "Tomas Errera, 39, M, Tlalpan",
+          "Graciela Nunes, 71, F"
+        ]
+      },
+      "expected": [
+        {
+          "givenNames": "Lupe",
+          "firstSurname": "Hernandes",
+          "secondSurname": "López",
+          "age": {
+            "min": 65,
+            "max": 71
+          },
+          "sex": "female",
+          "hometown": "San Juan de Aragón",
+          "asWritten": true
+        },
+        {
+          "givenNames": "José Ángel",
+          "firstSurname": "Ruiz",
+          "secondSurname": "Mora",
+          "age": {
+            "years": 41
+          },
+          "sex": "male",
+          "hometown": "Iztapalapa"
+        },
+        {
+          "givenNames": "Sofía",
+          "firstSurname": "Ruiz",
+          "age": {
+            "years": 9
+          },
+          "sex": "female"
+        },
+        {
+          "givenNames": "Tomas",
+          "firstSurname": "Errera",
+          "age": {
+            "years": 39
+          },
+          "sex": "male",
+          "hometown": "Tlalpan",
+          "asWritten": true
+        },
+        {
+          "givenNames": "Graciela",
+          "firstSurname": "Nunes",
+          "age": {
+            "years": 71
+          },
+          "sex": "female",
+          "asWritten": true
+        }
+      ]
+    },
+    {
+      "id": "img-ages-in-words",
+      "kind": "image",
+      "file": "img-ages-in-words.jpg",
+      "render": {
+        "font": "Noteworthy",
+        "rotate": 1.2,
+        "title": "Puesto Xochimilco",
+        "lines": [
+          "Jimena Vaes Kiroz — como 35 — mujer",
+          "Pedro Salasar — entre 40 y 45 — hombre — Coyoacán",
+          "Remedios Ortiz — 80 y tantos — mujer",
+          "Niño Iker Peña — 6 años"
+        ]
+      },
+      "expected": [
+        {
+          "givenNames": "Jimena",
+          "firstSurname": "Vaes",
+          "secondSurname": "Kiroz",
+          "age": {
+            "min": 32,
+            "max": 38
+          },
+          "sex": "female",
+          "asWritten": true
+        },
+        {
+          "givenNames": "Pedro",
+          "firstSurname": "Salasar",
+          "age": {
+            "min": 40,
+            "max": 45
+          },
+          "sex": "male",
+          "hometown": "Coyoacán",
+          "asWritten": true
+        },
+        {
+          "givenNames": "Remedios",
+          "firstSurname": "Ortiz",
+          "age": {
+            "min": 80,
+            "max": 89
+          },
+          "sex": "female"
+        },
+        {
+          "givenNames": "Iker",
+          "firstSurname": "Peña",
+          "age": {
+            "years": 6
+          },
+          "sex": "male"
+        }
+      ]
+    },
+    {
+      "id": "img-ruled-table",
+      "kind": "image",
+      "file": "img-ruled-table.jpg",
+      "render": {
+        "font": "Chalkboard",
+        "rotate": 0.6,
+        "title": "Hospital Comunitario Sur — ingresos",
+        "table": [
+          ["Nombre", "Edad", "Sexo", "Procedencia"],
+          ["Rosalía Ortega Vidal", "71", "F", "Santa Martha"],
+          ["Joaquín Peña", "40", "M", "Iztapalapa"],
+          ["Inés Salgado Ruiz", "9", "F", ""],
+          ["Arturo Méndez", "~60", "M", "Tláhuac"]
+        ]
+      },
+      "expected": [
+        {
+          "givenNames": "Rosalía",
+          "firstSurname": "Ortega",
+          "secondSurname": "Vidal",
+          "age": {
+            "years": 71
+          },
+          "sex": "female",
+          "hometown": "Santa Martha"
+        },
+        {
+          "givenNames": "Joaquín",
+          "firstSurname": "Peña",
+          "age": {
+            "years": 40
+          },
+          "sex": "male",
+          "hometown": "Iztapalapa"
+        },
+        {
+          "givenNames": "Inés",
+          "firstSurname": "Salgado",
+          "secondSurname": "Ruiz",
+          "age": {
+            "years": 9
+          },
+          "sex": "female"
+        },
+        {
+          "givenNames": "Arturo",
+          "firstSurname": "Méndez",
+          "age": {
+            "min": 57,
+            "max": 63
+          },
+          "sex": "male",
+          "hometown": "Tláhuac"
+        }
+      ]
+    },
+    {
+      "id": "img-abbreviations",
+      "kind": "image",
+      "file": "img-abbreviations.jpg",
+      "render": {
+        "font": "Marker Felt",
+        "rotate": -2.4,
+        "title": "Lista 2 (noche)",
+        "lines": ["Ma. Gpe. Hdz. Lopez 67 F", "Fco. Javier Ramirez 52 M Aragón", "Chela Nunes 71 F"]
+      },
+      "expected": [
+        {
+          "givenNames": "Ma. Gpe.",
+          "firstSurname": "Hdz.",
+          "secondSurname": "Lopez",
+          "age": {
+            "years": 67
+          },
+          "sex": "female",
+          "asWritten": true
+        },
+        {
+          "givenNames": "Fco. Javier",
+          "firstSurname": "Ramirez",
+          "age": {
+            "years": 52
+          },
+          "sex": "male",
+          "hometown": "Aragón"
+        },
+        {
+          "givenNames": "Chela",
+          "firstSurname": "Nunes",
+          "age": {
+            "years": 71
+          },
+          "sex": "female",
+          "asWritten": true
+        }
+      ]
+    },
+    {
+      "id": "img-not-a-list",
+      "kind": "image",
+      "file": "img-not-a-list.jpg",
+      "render": {
+        "font": "Chalkduster",
+        "rotate": 0,
+        "title": "AVISO",
+        "lines": ["Comida: 8:00, 14:00 y 19:00", "Regaderas de 6 a 9", "No dejar cosas en los pasillos"]
+      },
+      "expected": []
+    },
+    {
+      "id": "voice-three-arrivals",
+      "kind": "voice",
+      "file": "voice-three-arrivals.wav",
+      "say": {
+        "voice": "Paulina",
+        "text": "Llegaron tres personas. Lupe Hernandes López, de unos sesenta y ocho años, de San Juan de Aragón. José Ángel Ruiz Mora, de cuarenta y un años, de Iztapalapa. Y la niña Sofía Ruiz, de nueve años."
+      },
+      "expected": [
+        {
+          "givenNames": "Lupe",
+          "firstSurname": "Hernández",
+          "secondSurname": "López",
+          "age": {
+            "min": 65,
+            "max": 71
+          },
+          "hometown": "San Juan de Aragón"
+        },
+        {
+          "givenNames": "José Ángel",
+          "firstSurname": "Ruiz",
+          "secondSurname": "Mora",
+          "age": {
+            "years": 41
+          },
+          "hometown": "Iztapalapa"
+        },
+        {
+          "givenNames": "Sofía",
+          "firstSurname": "Ruiz",
+          "age": {
+            "years": 9
+          },
+          "sex": "female"
+        }
+      ]
+    },
+    {
+      "id": "voice-approximate",
+      "kind": "voice",
+      "file": "voice-approximate.wav",
+      "say": {
+        "voice": "Juan (Enhanced)",
+        "text": "Anota a Pedro Salazar, como de cuarenta y cinco años, viene de Coyoacán. También a doña Remedios Ortiz, tiene más de ochenta."
+      },
+      "expected": [
+        {
+          "givenNames": "Pedro",
+          "firstSurname": "Salazar",
+          "age": {
+            "min": 42,
+            "max": 48
+          },
+          "hometown": "Coyoacán"
+        },
+        {
+          "givenNames": "Remedios",
+          "firstSurname": "Ortiz",
+          "age": {
+            "min": 80,
+            "max": 95
+          },
+          "sex": "female"
+        }
+      ]
+    }
+  ]
+}

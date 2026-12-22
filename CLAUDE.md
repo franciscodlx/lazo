@@ -57,6 +57,9 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - **Field robustness (ADR 0015):** `@lazo/protocol` uses `zod/mini` (it reaches every page; wrap its schemas with
   `z.optional(…)` in server zod); site builds are minified; `e2e/budget.spec.ts` enforces slow-3G budgets, `e2e/chaos.spec.ts`
   failure handling. Spreadsheets (`rowsFromTable`) are read by rules, never by a model. `pnpm load` = k6 (Docker), ports 7348–7349.
+- **Intake evals (ADR 0016, docs/EVALS.md):** `apps/shelter/evals/`. The rules gate runs in `pnpm check`; Muse runs by hand
+  (`evals:intake --reader muse`, ~13 calls) before changing an intake prompt, model or reader, then `--promote` and
+  `pnpm format`. Expected rows say only what the input says (no sex guessed from names). Never loosen a floor to go green.
 - `@lazo/llm-proxy` streams with `stream/promises.pipeline`, never `.pipe()` (a visitor who stops must not crash the server).
 - Ports: 7330 (desk), 7331–7333 (demo places), 7334 (portal), 7335–7339 (E2E stack: portal 7335, desk 7336, places 7337–7339).
 

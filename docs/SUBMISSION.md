@@ -94,6 +94,10 @@ All places and people in the demo are fictional.
   (budget enforced in CI); staff open the Excel lists they already keep (CSV or pasted cells, read by
   rules, no model); k6 shows a place with 2000 people answering 60 searches/s at p95 7.6 ms, and one
   connection hammering it gets exactly 30 a minute.
+- **AI quality you can check:** the intake readers are scored by code on a committed dataset (photos,
+  voice notes, typed lists, an Excel paste, and notices that are not lists) with a gate against the
+  baseline. Muse: every row found, none invented, spelling kept as written, 99.5 % of fields
+  ([docs/EVALS.md](EVALS.md)). The first run found three defects in the no-AI reader, now fixed.
 - **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 12 ADRs, ~190
   unit/integration tests, 26 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop and
   phone, a container smoke test that runs the Stage 1 check inside the production image, one

@@ -60,17 +60,35 @@ function valid(years: number): boolean {
   return Number.isInteger(years) && years >= 0 && years <= 120;
 }
 
-/**
- * The sex written on a line. A lone "M" is ambiguous (male in English, "mujer" in Spanish), so it
- * stays unknown and staff fill it in; a wrong sex would block a real match (ADR 0003).
- */
-export function parseSex(text: string): Sex | undefined {
-  const folded = text
+/** How a list writes sex with one letter: F/M (femenino/masculino) or H/M (hombre/mujer). */
+export type SexLetters = 'FM' | 'HM';
+
+const foldSex = (text: string) =>
+  text
     .normalize('NFD')
     .replace(/\p{M}+/gu, '')
     .trim()
     .toLowerCase()
     .replace(/\.$/, '');
+
+/**
+ * Reads the convention from the list itself (ADR 0016): an "F" anywhere means F/M, an "H" means H/M.
+ * Both or neither: unknown, and a lone "M" stays unknown.
+ */
+export function sexLetters(cells: readonly string[]): SexLetters | undefined {
+  const letters = new Set(cells.map(foldSex));
+  const f = letters.has('f');
+  const h = letters.has('h');
+  return f === h ? undefined : f ? 'FM' : 'HM';
+}
+
+/**
+ * The sex written on a line. A lone "M" means male on an F/M list and "mujer" on an H/M list; with
+ * no way to tell it stays unknown and staff fill it in: a wrong sex would block a real match.
+ */
+export function parseSex(text: string, letters?: SexLetters): Sex | undefined {
+  const folded = foldSex(text);
+  if (folded === 'm') return letters === 'FM' ? 'male' : letters === 'HM' ? 'female' : undefined;
   if (['f', 'female', 'woman', 'mujer', 'femenino', 'fem'].includes(folded)) return 'female';
   if (['male', 'man', 'hombre', 'masculino', 'masc', 'varon', 'h', 'v'].includes(folded)) return 'male';
   return undefined;
@@ -97,6 +115,20 @@ export function draftToPerson(row: DraftRow): DraftPerson {
     },
   };
 }
+
+/** Abbreviations of given names on Mexican records (Ma. = María, Gpe. = Guadalupe…). */
+const GIVEN_ABBREVIATIONS = new Set([
+  'ma.',
+  'ma',
+  'gpe.',
+  'gpe',
+  'fco.',
+  'fco',
+  'ma.del',
+  'ant.',
+  'jos.',
+  'ma.de',
+]);
 
 const PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von', 'da', 'dos']);
 
@@ -127,13 +159,15 @@ export function splitFullName(
   }
   if (pending.length > 0) parts.push(pending.join(' '));
 
-  if (parts.length <= 1) return { givenNames: parts[0] ?? '', firstSurname: '', secondSurname: '' };
-  if (parts.length === 2)
-    return { givenNames: parts[0] ?? '', firstSurname: parts[1] ?? '', secondSurname: '' };
+  // "Ma.", "Gpe.", "Fco." right after the first name are part of it: "Rosa Ma. Luna" is Rosa María.
+  let given = 1;
+  while (given < parts.length - 1 && GIVEN_ABBREVIATIONS.has((parts[given] ?? '').toLowerCase())) given++;
+  given = Math.max(given, parts.length - 2);
+  const rest = parts.slice(given);
   return {
-    givenNames: parts.slice(0, -2).join(' '),
-    firstSurname: parts.at(-2) ?? '',
-    secondSurname: parts.at(-1) ?? '',
+    givenNames: parts.slice(0, given).join(' '),
+    firstSurname: rest[0] ?? '',
+    secondSurname: rest[1] ?? '',
   };
 }
 
@@ -145,23 +179,43 @@ export function splitFullName(
 export function rowsFromText(text: string): DraftRow[] {
   const table = rowsFromTable(text);
   if (table !== undefined) return table;
-  return text
+  const lines = text
     .split(/\r?\n/)
     .map((line) => line.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
     .filter((line) => line.length > 0)
-    .slice(0, INTAKE_LIMITS.rows)
-    .map((raw) => {
-      const [name = '', ...rest] = raw.split(/\s*[,;\t]\s*|\s+-\s+/);
-      const row = { raw, ...splitFullName(name), ageText: '', sex: '', hometown: '', note: '' };
-      const notes: string[] = [];
-      for (const part of rest.filter((p) => p.length > 0)) {
-        if (row.ageText === '' && parseAgeText(part) !== undefined) row.ageText = part;
-        else if (row.sex === '' && parseSex(part) !== undefined) row.sex = part;
-        else if (row.hometown === '') row.hometown = part;
-        else notes.push(part);
-      }
-      return { ...row, note: notes.join(', ') };
-    });
+    .map((raw) => ({ raw, parts: raw.split(/\s*[,;\t]\s*|\s+[-–—]\s+/) }))
+    // A line is a person only if it starts with something shaped like a name (ADR 0016):
+    // "Hoy la comida es a las 14:00 en el patio" is a notice, not a resident.
+    // A line with no name but other details ("— ~60, F") stays: staff complete it (no_name).
+    .filter(({ parts }) =>
+      (parts[0] ?? '').trim() === '' ? parts.length > 1 : looksLikeName(parts[0] ?? ''),
+    )
+    .slice(0, INTAKE_LIMITS.rows);
+  const letters = sexLetters(lines.flatMap(({ parts }) => parts.slice(1)));
+  return lines.map(({ raw, parts }) => {
+    const [name = '', ...rest] = parts;
+    const row = { raw, ...splitFullName(name), ageText: '', sex: '', hometown: '', note: '' };
+    const notes: string[] = [];
+    for (const part of rest.filter((p) => p.length > 0)) {
+      const sex = parseSex(part, letters);
+      if (row.ageText === '' && parseAgeText(part) !== undefined) row.ageText = part;
+      else if (row.sex === '' && sex !== undefined) row.sex = sex;
+      // An "M" nobody can read stays out of the hometown: staff see it in the note.
+      else if (foldSex(part) === 'm') notes.push(`${part} (?)`);
+      else if (row.hometown === '') row.hometown = part;
+      else notes.push(part);
+    }
+    return { ...row, note: notes.join(', ') };
+  });
+}
+
+/** 1–6 words, no digits, no colon: a name, not a sentence or a time. */
+export function looksLikeName(text: string): boolean {
+  const words = text
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 0);
+  return words.length >= 1 && words.length <= 6 && !/[\d:]/.test(text);
 }
 
 type Column = 'full' | 'given' | 'first' | 'second' | 'surnames' | 'age' | 'sex' | 'hometown' | 'note';
@@ -269,6 +323,8 @@ export function rowsFromTable(text: string): DraftRow[] | undefined {
   const columns = names.map((name) => HEADERS[foldHeader(name)]);
   if (!columns.includes('full') && !columns.includes('given')) return undefined;
   if (columns.filter((c) => c !== undefined).length < 2) return undefined;
+  const sexColumn = columns.indexOf('sex');
+  const letters = sexLetters(body.map((raw) => splitDelimited(raw, delimiter)[sexColumn] ?? ''));
   return body.slice(0, INTAKE_LIMITS.tableRows).map((raw) => {
     const cells = splitDelimited(raw, delimiter);
     const get = (column: Column) =>
@@ -293,7 +349,7 @@ export function rowsFromTable(text: string): DraftRow[] | undefined {
       raw,
       ...name,
       ageText: get('age'),
-      sex: parseSex(get('sex')) ?? '',
+      sex: parseSex(get('sex'), letters) ?? '',
       hometown: get('hometown'),
       note: [get('note'), ...unknown].filter((n) => n.length > 0).join(', '),
     };
