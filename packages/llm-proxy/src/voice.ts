@@ -1,3 +1,4 @@
+import { classifyFailure } from './upstream.ts';
 import express from 'express';
 import { speechWavSeconds } from '@lazo/protocol';
 
@@ -87,6 +88,10 @@ export function voiceRouter(options: VoiceOptions): express.Router {
           signal: AbortSignal.timeout(45_000),
         });
         if (!upstream.ok) {
+          if ((await classifyFailure(upstream)) === 'quota') {
+            refuse(503, "This site's voice allowance is used up for now. Please type instead.");
+            return;
+          }
           refuse(502, 'The voice service did not answer. Please try again, or type instead.');
           return;
         }

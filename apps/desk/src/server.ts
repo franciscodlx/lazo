@@ -5,7 +5,7 @@
  *   SITE_DIR        the built site (scripts/build-site.ts)
  */
 import { join, resolve } from 'node:path';
-import { llmRouter, voiceRouter } from '@lazo/llm-proxy';
+import { fallbackFromEnv, llmRouter, voiceRouter } from '@lazo/llm-proxy';
 import { createDeskApp } from './app.ts';
 import { loadSource, pinnedReader, productionProblems } from './config.ts';
 
@@ -41,6 +41,7 @@ const app = createDeskApp({
     policy: { model: process.env['MUSE_MODEL'] ?? 'muse-spark-1.3' },
     perMinute: Number(process.env['LLM_RATE_PER_MINUTE'] ?? 20),
     perDay: Number(process.env['LLM_DAILY_REQUEST_CAP'] ?? 2000),
+    fallback: fallbackFromEnv(process.env),
   }),
 });
 const server = app.listen(port, () => {

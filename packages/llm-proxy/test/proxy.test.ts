@@ -211,3 +211,130 @@ describe('a visitor who stops mid-answer', () => {
     );
   });
 });
+
+describe('a provider that refuses (ADR 0017)', () => {
+  const chat = { messages: [{ role: 'user', content: 'hola' }] };
+  const refusing = (status: number, body: unknown) =>
+    (() => Promise.resolve(new Response(JSON.stringify(body), { status }))) as unknown as typeof fetch;
+  const mount = (fetcher: typeof fetch, log: string[]) => {
+    const app = express();
+    app.use(
+      '/v1',
+      llmRouter({
+        upstream: 'https://up.example/v1',
+        apiKey: 'k',
+        policy: { model: 'm' },
+        fetch: fetcher,
+        log: (l) => log.push(l),
+      }),
+    );
+    return app;
+  };
+
+  it('a spent account is not "too many messages": it says the allowance is used up, and logs it once', async () => {
+    const log: string[] = [];
+    const app = mount(
+      refusing(429, {
+        error: {
+          type: 'insufficient_quota',
+          code: 'organization_spend_limit_exceeded',
+          message: 'secret team id 123',
+        },
+      }),
+      log,
+    );
+    const first = await request(app).post('/v1/chat/completions').send(chat).expect(503);
+    expect(first.text).toMatch(/allowance is used up/);
+    expect(first.text).not.toMatch(/secret|123|Too many/);
+    await request(app).post('/v1/chat/completions').send(chat).expect(503);
+    expect(log).toHaveLength(1);
+    expect((await request(app).get('/v1/status').expect(200)).body).toMatchObject({
+      configured: true,
+      upstream: 'quota',
+    });
+  });
+
+  it('a provider rate limit is "busy", and anything else is "did not answer"', async () => {
+    const busy = await request(mount(refusing(429, { error: { type: 'rate_limit' } }), []))
+      .post('/v1/chat/completions')
+      .send(chat)
+      .expect(429);
+    expect(busy.text).toMatch(/provider is busy/);
+    await request(mount(refusing(500, {}), []))
+      .post('/v1/chat/completions')
+      .send(chat)
+      .expect(502);
+    await request(mount(refusing(402, {}), []))
+      .post('/v1/chat/completions')
+      .send(chat)
+      .expect(503);
+  });
+
+  it('reports a healthy provider after an answer, and unknown before any', async () => {
+    const ok = (() =>
+      Promise.resolve(new Response('data: {}\n\n', { status: 200 }))) as unknown as typeof fetch;
+    const app = mount(ok, []);
+    expect((await request(app).get('/v1/status')).body).toEqual({ configured: true, upstream: 'unknown' });
+    await request(app).post('/v1/chat/completions').send(chat).expect(200);
+    expect((await request(app).get('/v1/status')).body).toMatchObject({ upstream: 'ok' });
+  });
+});
+
+describe('a fallback provider (ADR 0017)', () => {
+  const chat = { messages: [{ role: 'user', content: 'hola' }] };
+
+  it('takes over when the first account is spent, with its own model and the same cap', async () => {
+    const calls: { url: string; body: Record<string, unknown>; auth: string }[] = [];
+    const fetcher = ((url: string, init: RequestInit) => {
+      const body = JSON.parse(init.body as string) as Record<string, unknown>;
+      calls.push({ url, body, auth: String((init.headers as Record<string, string>)['Authorization']) });
+      return Promise.resolve(
+        url.startsWith('https://muse.example')
+          ? new Response(JSON.stringify({ error: { type: 'insufficient_quota' } }), { status: 429 })
+          : new Response('data: {"ok":true}\n\n', { status: 200 }),
+      );
+    }) as unknown as typeof fetch;
+    const app = express();
+    app.use(
+      '/v1',
+      llmRouter({
+        upstream: 'https://muse.example/v1',
+        apiKey: 'muse-key',
+        policy: { model: 'muse-spark-1.3', maxCompletionTokens: 900 },
+        fetch: fetcher,
+        log: () => undefined,
+        fallback: { upstream: 'https://other.example/v1', apiKey: 'other-key', model: 'other-model' },
+      }),
+    );
+    const answer = await request(app).post('/v1/chat/completions').send(chat).expect(200);
+    expect(answer.text).toContain('"ok":true');
+    expect(calls.map((c) => c.url)).toEqual([
+      'https://muse.example/v1/chat/completions',
+      'https://other.example/v1/chat/completions',
+    ]);
+    expect(calls[1]?.auth).toBe('Bearer other-key');
+    expect(calls[1]?.body).toMatchObject({ model: 'other-model', max_tokens: 900 });
+    expect(calls[1]?.body).not.toHaveProperty('reasoning_effort');
+    expect((await request(app).get('/v1/status')).body).toMatchObject({ upstream: 'quota', fallback: 'ok' });
+  });
+
+  it('works with only a fallback configured, and says so when both fail', async () => {
+    const down = (() => Promise.resolve(new Response('{}', { status: 500 }))) as unknown as typeof fetch;
+    const app = express();
+    app.use(
+      '/v1',
+      llmRouter({
+        upstream: 'https://muse.example/v1',
+        apiKey: undefined,
+        policy: { model: 'm' },
+        fetch: down,
+        fallback: { upstream: 'https://other.example/v1', apiKey: 'k', model: 'x' },
+      }),
+    );
+    await request(app).post('/v1/chat/completions').send(chat).expect(502);
+    expect((await request(app).get('/v1/status')).body).toMatchObject({
+      configured: false,
+      fallback: 'down',
+    });
+  });
+});

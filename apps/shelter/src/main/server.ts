@@ -5,7 +5,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { llmRouter, voiceRouter } from '@lazo/llm-proxy';
+import { fallbackFromEnv, llmRouter, voiceRouter } from '@lazo/llm-proxy';
 import { shelterIdentity } from '../application/shelter-info.ts';
 import {
   loadShelterConfig,
@@ -115,6 +115,7 @@ const app = createApp({
     policy: { model: process.env['MUSE_MODEL'] ?? 'muse-spark-1.3' },
     perMinute: Number(process.env['LLM_RATE_PER_MINUTE'] ?? 20),
     perDay: Number(process.env['LLM_DAILY_REQUEST_CAP'] ?? 2000),
+    fallback: fallbackFromEnv(process.env),
   }),
 });
 

@@ -85,3 +85,10 @@ for url in "$DESK_ORIGIN" "$PORTAL_ORIGIN" $(for p in "${PLACES[@]}"; do read -r
   printf '  %-52s %s\n' "$url/healthz" "$(curl -s -o /dev/null -w '%{http_code}' "$url/healthz" || echo '---')"
 done
 echo "  (000 or 404 until the tunnel routes are applied: see docs/DEPLOY.md)"
+# The sites' own AI (ADR 0017): a spent provider account fails the judges' Stage 1 model check.
+ai=$(curl -s "$DESK_ORIGIN/api/llm/v1/status" || true)
+case "$ai" in
+  *'"upstream":"quota"'*) echo "  ⚠ AI: the provider refused for quota (spend limit). Raise it, or set LLM_FALLBACK_* in .env." ;;
+  *'"configured":false'*) echo "  ⚠ AI: no MUSE_API_KEY on the server (deploy with --sync-env)." ;;
+  *) echo "  AI router: $ai" ;;
+esac
