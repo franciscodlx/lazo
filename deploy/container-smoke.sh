@@ -52,6 +52,10 @@ for place in "${PLACES[@]}"; do
   echo "$PINNED" | grep -q "$key" || fail "$id key $key not pinned"
 done
 ok "desk publishes the pinned directory with each place's key"
+"${COMPOSE[@]}" up -d portal >/dev/null
+for _ in $(seq 1 40); do curl -sf http://127.0.0.1:7344/healthz >/dev/null && break; sleep 1; done
+curl -sf http://127.0.0.1:7344/healthz >/dev/null || fail "portal did not start"
+curl -s http://127.0.0.1:7344/portal.json | grep -q 'https://lazo.franciscodlx.dev' && ok "portal up, reading the production desk's directory"
 
 echo "→ hardening and headers"
 [ "$(docker exec lazo-smoke-desk-1 id -u)" != "0" ] && ok "runs as a non-root user"
@@ -81,7 +85,7 @@ result=$(curl -s -X POST http://127.0.0.1:7343/api/check -H 'content-type: appli
 echo "$result" | grep -q '"status":"possible_match"' && ok "a seeded person is found by a misspelled search"
 
 echo "→ the judges' Stage 1 check on the containers"
-for port in 7341 7340; do
+for port in 7341 7340 7344; do
   scripts/conformance.sh "http://localhost:$port/" --local-site --scripted-only >"$WORK/conf-$port.txt" 2>&1 || true
   if grep -q '^Result: PASS' "$WORK/conf-$port.txt"; then
     ok "Stage 1 PASS on :$port"

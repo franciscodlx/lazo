@@ -14,7 +14,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node scripts/e2e-stack.mjs',
-    url: `${E2E.desk}/healthz`,
+    url: `${E2E.portal}/healthz`,
     reuseExistingServer: false,
     timeout: 180_000,
   },

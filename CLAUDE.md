@@ -47,13 +47,17 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
   the console (list from esbuild's metafile); offline registrations go through `registerOrQueue` with a `clientId`.
   Anything that loads a script URL under Trusted Types uses the runtime's `trustedScriptUrl`.
 - After changing `directory/*.json` or a place's key: `pnpm --filter @lazo/desk pin` then rebuild the desk.
-- Ports: 7330 (desk), 7331–7333 (demo places), 7336–7339 (E2E stack).
+- **Portal (ADR 0013):** `apps/portal` is Ayuda CDMX, a site that is _not_ Lazo: it finds places through the desk's
+  `/directory.json` and contacts only those approved in `apps/portal/sites/<name>.json`. Needs grouping is code
+  (`site/src/lib/needs.ts`); it never searches for people. Places must not change for it.
+- `@lazo/llm-proxy` streams with `stream/promises.pipeline`, never `.pipe()` (a visitor who stops must not crash the server).
+- Ports: 7330 (desk), 7331–7333 (demo places), 7334 (portal), 7335–7339 (E2E stack: portal 7335, desk 7336, places 7337–7339).
 
 ## Commands (from the root)
 
 - `pnpm check` (types + lint + format + tests) · `pnpm demo` (terminal walkthrough)
-- `pnpm dev` (3 places on 7331–7333 + desk on 7330; pins keys; passcode from .env or `dev-passcode-123`) · `pnpm dev:shelters` (places only)
-- `pnpm e2e` (Playwright + axe; own stack `scripts/e2e-stack.mjs`: desk 7336, places 7337–7339, temp data, no model)
+- `pnpm dev` (3 places on 7331–7333 + desk on 7330 + portal on 7334; pins keys; passcode from .env or `dev-passcode-123`) · `pnpm dev:shelters` (places only)
+- `pnpm e2e` (Playwright + axe; own stack `scripts/e2e-stack.mjs`: portal 7335, desk 7336, places 7337–7339, temp data, no model)
 - `pnpm conformance <url> [--local-site --scripted-only]` (judges' Stage 1 check; finds Chrome itself)
 - `pnpm --filter @lazo/shelter build:site --all` → `apps/shelter/dist/sites/<id>/` (templates in `apps/shelter/site/`;
   `LAZO_DESK_ORIGINS` = origins allowed to open `leave_request`'s window)

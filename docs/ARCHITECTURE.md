@@ -75,6 +75,20 @@ the challenge's `build_network.mjs`.
 | Resident's reply                                | never (`sly_data`)     | never                    | yes                           | yes                       |
 | Shelter list                                    | never                  | never                    | yes                           | never                     |
 
+## Ayuda CDMX portal (`apps/portal`, ADR 0013)
+
+A site that is not Lazo, to show the places are open: it reads the desk's public directory, keeps
+the places its operator approved, and reads each one's public facts from the browser.
+
+```
+sites/<name>.json          approved desk + places (origin AND network must match the directory)
+site/src/lib/places.ts     discoverPlaces (directory ∩ approved, fallback to approved), readNeeds (8 s timeout each)
+site/src/lib/needs.ts      aggregateNeeds, whereToBring (categories by folded words, place's own words, do-not-bring rules), isStale
+site/src/lib/portal.ts     App.portal: one board for the page and the agent, cached a minute
+site/src/site-actions.ts   needs_board, where_to_bring, list_places (bridge shares the first two with every site)
+network.hocon.tpl          ayuda_cdmx (+ one partner tool per approved place) and giving_guide
+```
+
 ## Family desk (`apps/desk`, ADR 0009)
 
 ```

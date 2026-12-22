@@ -1,0 +1,70 @@
+{
+  "brand": "Ayuda CDMX",
+  "networks": [
+    {
+      "name": "ayuda_cdmx",
+      "front_man": "ayuda_cdmx",
+      "hocon": "./ayuda_cdmx.network.json",
+      "description": "Tell me what you can bring. I check what each shelter, hospital and field post needs today, read live from their own sites, and where they asked people not to bring something.",
+      "tags": ["agentified-website", "disaster-response", "donations", "volunteering", "lazo-places"],
+      "sample_queries": [
+        "I have 20 litres of water and some blankets. Where should I take them?",
+        "¿Dónde necesitan pilas?",
+        "What do the shelters need most today?",
+        "Ask the hospital what its visiting hours are.",
+        "Can I bring home-cooked food?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "/api/llm/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": {{ALLOWED_PEERS}},
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the places this portal's operator approved (allowed_peers), found through the Lazo family desk's public directory, each after the visitor agrees on a card."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "ayuda_cdmx",
+    "front_man": "ayuda_cdmx",
+    "available": false,
+    "reason": "Other sites can call the ayuda_cdmx network directly: its bridge shares needs_board and where_to_bring with every site."
+  },
+  "theme": {
+    "primary": "#1f5a44"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "ayuda_cdmx",
+        "front_man": "ayuda_cdmx",
+        "aliases": ["ayuda_cdmx"],
+        "url": "ayuda_cdmx"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["needs_board", "where_to_bring", "list_places"]
+  }
+}

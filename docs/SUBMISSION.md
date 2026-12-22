@@ -39,6 +39,10 @@ Lazo is two kinds of open agentic websites:
   families are already looking for someone like the person, and hand their device to the person,
   who decides on a bilingual screen: answer, say only "I am safe", no contact, or "this is not me".
   The console works **offline** and sends its queue, once, when the network returns.
+- **Ayuda CDMX** (https://lazo-ayuda.franciscodlx.dev), a fictional relief portal built as if by
+  someone else, proves the places are open: it finds them through the desk's public directory, reads
+  what each needs today, groups needs in Spanish and English by code, repeats each place's own "please
+  don't bring" rule, and its assistant asks any place's own network directly. No place changed for it.
 
 Try it in two minutes:
 
@@ -48,7 +52,8 @@ Try it in two minutes:
    but chose _ask me first_: no search reveals her, yet a request you leave reaches her.
 3. Or tell the assistant, in Spanish or English: _"Busco a mi prima Ximena Báez Quiroz, tiene 34
    años"_ — it runs on Meta Muse paid by the site, no key needed (or bring your own key).
-4. Any agentic website can call the places' networks: e.g.
+4. On Ayuda CDMX, type _pilas_ or _comida_, or ask its assistant for the hospital's visiting hours.
+5. Any agentic website can call the places' networks: e.g.
    `https://lazo-puesto-xochimilco.franciscodlx.dev/puesto_xochimilco`.
 
 All places and people in the demo are fictional.
@@ -97,6 +102,9 @@ All places and people in the demo are fictional.
 - Browser security bit us twice, usefully: helmet's default Cross-Origin-Opener-Policy silently
   broke partner write windows, and Trusted Types blocked our service worker until we registered it
   through the runtime's own policy.
+- Testing the portal with a real model found a bug that would have hurt on launch day: a visitor who
+  pressed Stop mid-answer crashed the whole server, because a streamed response was piped without an
+  error handler. Every Lazo site shared it; a regression test now reproduces it.
 - Muse is a reasoning model: with default effort it spent the whole token budget thinking. The
   site's router now sets low effort for tool-calling turns.
 
@@ -141,5 +149,7 @@ inference is the site-funded Muse router. {{OTARI_EMAIL_AND_FEEDBACK — fill on
 - **`@lazo/match`** — explainable, deterministic person matching for Spanish and English names.
 - **Shelter Kit** — turns any shelter's configuration into a conforming agentic website.
 - **`@lazo/llm-proxy`** — a capped, site-funded OpenAI-compatible router (+ voice) for agentic sites.
+- **Ayuda CDMX + [docs/INTEROP.md](INTEROP.md)** — a template and a guide for any site that wants to use
+  Lazo's places: discovery through the public directory, partner tools, public endpoints.
 - **`@lazo/web-kit`** — Trusted-Types-safe DOM, one-card consent for multi-site sweeps, signed-answer
   checks, desk ↔ site hand-off without a server, two-language pages.

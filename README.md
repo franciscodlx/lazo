@@ -34,7 +34,9 @@ own agentic website and origin:
 [Albergue Deportivo Norte](https://lazo-albergue-norte.franciscodlx.dev) ·
 [Hospital Comunitario Sur](https://lazo-hospital-sur.franciscodlx.dev) ·
 [Puesto de Socorro Xochimilco](https://lazo-puesto-xochimilco.franciscodlx.dev).
-All four pass the official Stage 1 check (`pnpm conformance <url>`). No key needed: the sites pay
+Plus [Ayuda CDMX](https://lazo-ayuda.franciscodlx.dev), a fictional relief portal that is _not_ Lazo
+and uses the places anyway.
+All five pass the official Stage 1 check (`pnpm conformance <url>`). No key needed: the sites pay
 for Meta Muse; you can also bring your own key in ⚙ AI model settings.
 
 In two minutes:
@@ -47,6 +49,9 @@ In two minutes:
    then _"Déjale una solicitud en el puesto de Xochimilco"_: the field post's own network runs in
    your browser and opens its own window for your contact.
 4. Call a place from any agentic site: `https://lazo-albergue-norte.franciscodlx.dev/albergue_norte`.
+5. On **Ayuda CDMX**, type _pilas_ or _comida_: it found the places through Lazo's public directory,
+   reads what each one needs today, and repeats each place's own "please don't bring" rule. Ask its
+   assistant _"Pregúntale al hospital su horario de visitas"_: the hospital's own network answers.
 
 ![Architecture](docs/architecture.png)
 
@@ -63,7 +68,8 @@ Submission text: [docs/SUBMISSION.md](docs/SUBMISSION.md) · video script: [docs
 
 ```shell
 pnpm install
-pnpm dev     # 3 demo places (:7331 shelter, :7332 hospital, :7333 field post) + the family desk (:7330)
+pnpm dev     # 3 demo places (:7331 shelter, :7332 hospital, :7333 field post), the family desk (:7330)
+             # and Ayuda CDMX (:7334), a portal that is not Lazo
 ```
 
 `pnpm dev` builds every site, starts the places, pins their keys into the desk's directory and
@@ -110,15 +116,21 @@ Requires Node 22.12+ and pnpm 12.
 
 ## Roadmap
 
-| #   | Iteration                                                                                                                                                                                          | Status |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1   | Foundations: matching library, protocol and signatures, shelter domain and use cases, ADRs 0001–0006                                                                                               | Done   |
-| 2   | Shelter Kit site: HTTP API + SQLite, public agentic page, agent network, bridge (`check_person` read, `leave_request` write in the shelter's window), staff sign-in, local conformance check       | Next   |
-| 3   | Family desk: describe the person in any language, sweep every shelter behind one consent card, verify signatures, keep codes in the browser; site-funded Muse router + BYOK; three shelter origins |        |
-| 4   | Staff intake with Muse: photo of a paper list and voice notes become rows staff confirm; "someone is looking for you" alerts; the resident's choice screen                                         |        |
-| 5   | Production on nitro-lab: Docker, Cloudflare tunnel, one origin per shelter, rate limits, CSP, official conformance check on the public URLs, CI                                                    |        |
-| 6   | Field-ready: offline intake (PWA), Spanish/English/more, voice for families, accessibility pass (axe), Playwright end to end                                                                       |        |
-| 7   | Submission: architecture diagram, screenshots, video script (< 2 min), Devpost text, listing in the agentic websites registry                                                                      |        |
+Built in iterations, each with tests, an ADR and its own commit.
+
+| #   | Iteration                                                                                                                                                                                                                | Status |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| 1   | Foundations: matching library, protocol and signatures, shelter domain and use cases, ADRs 0001–0006                                                                                                                     | Done   |
+| 2   | Shelter Kit site: HTTP API + SQLite, public agentic page, agent network, bridge, staff sign-in, local conformance check                                                                                                  | Done   |
+| 3   | Family desk: describe the person in any language, sweep every place behind one consent card, verify signatures; site-funded Muse router + BYOK                                                                           | Done   |
+| 4   | Staff intake with Muse: photo of a paper list and voice notes become rows staff confirm; alerts; the person's own screen                                                                                                 | Done   |
+| 5   | Production on nitro-lab: one hardened image, a Cloudflare tunnel, one https origin per site, CI, Stage 1 on the public URLs                                                                                              | Done   |
+| 6   | Field-ready: Spanish and English, voice for families, an offline staff console (PWA), accessibility (axe)                                                                                                                | Done   |
+| 7   | Submission: architecture diagram, screenshots, video script, Devpost text, registry rows ([docs/REGISTRY.md](docs/REGISTRY.md))                                                                                          | Done   |
+| 8   | Interoperability: Ayuda CDMX, a site that is not Lazo, finds the places through the desk's directory and calls their networks ([ADR 0013](docs/adr/0013-a-site-that-is-not-lazo.md), [docs/INTEROP.md](docs/INTEROP.md)) | Done   |
+| 9   | Long-term trust: signed key rotation and revocation, data that expires when an emergency closes, a hash-chained audit log, a threat model                                                                                | Next   |
+| 10  | Field robustness: load and chaos tests (a place down, slow networks, bad signatures), a performance budget for low-end phones, CSV/Excel import                                                                          |        |
+| 11  | Measurable AI quality: evals for photo and voice intake, per-field accuracy, a regression gate                                                                                                                           |        |
 
 ## License
 

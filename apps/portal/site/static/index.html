@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ayuda CDMX · What shelters need today</title>
+    <meta
+      name="description"
+      content="A fictional city relief portal that reads what every shelter, hospital and field post needs today, straight from their own agentic websites, and tells you where your donation helps."
+    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="page.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#check" data-es="Ir a «¿Qué puedo llevar?»">Skip to “What can I bring?”</a>
+    <header class="site-header hero">
+      <div>
+        <p class="eyebrow" data-es="Ayuda CDMX · un portal de ejemplo">Ayuda CDMX · an example portal</p>
+        <h1 data-es="Lo que los albergues necesitan hoy">What shelters need today</h1>
+        <p
+          class="lead"
+          data-es="Leído en vivo del sitio de cada albergue, hospital y puesto de socorro. Antes de salir, revisa dónde ayuda lo que llevas y dónde pidieron no llevarlo."
+        >
+          Read live from each shelter, hospital and field post's own website. Before you go, check where what
+          you bring helps, and where they asked people not to bring it.
+        </p>
+      </div>
+      <div class="header-side"><div data-lang-toggle></div></div>
+    </header>
+
+    <main>
+      <p
+        class="fiction"
+        role="note"
+        data-es="Este portal es ficticio. Lo hizo alguien que no es Lazo para mostrar que cualquier sitio puede usar los lugares abiertos de Lazo: los encuentra en su directorio público y llama a sus agentes."
+      >
+        This portal is fictional. It was built by someone other than Lazo to show that any site can use Lazo's
+        open places: it finds them in Lazo's public directory and calls their agents.
+      </p>
+      <p
+        class="notice warning"
+        role="note"
+        data-es="Los albergues nunca piden dinero a nombre de una persona. Lleva lo que piden directamente al lugar, o dona por sus canales oficiales."
+      >
+        Shelters never ask for money in a person's name. Take what they ask for straight to the place, or give
+        through their official channels.
+      </p>
+
+      <section id="check" class="panel" aria-labelledby="check-heading">
+        <h2 id="check-heading" data-es="¿Qué puedo llevar?">What can I bring?</h2>
+        <form id="check-form" novalidate>
+          <div class="field">
+            <label for="c-item" data-es="Lo que quieres llevar (en español o inglés)"
+              >What you want to bring (in English or Spanish)</label
+            >
+            <input
+              id="c-item"
+              name="item"
+              autocomplete="off"
+              maxlength="80"
+              data-es-placeholder="p. ej. agua, cobijas, pilas"
+              placeholder="e.g. water, blankets, batteries"
+            />
+          </div>
+          <button type="submit" data-es="Revisar">Check</button>
+        </form>
+        <div id="check-result" aria-live="polite"></div>
+      </section>
+
+      <section id="board" class="panel" aria-labelledby="board-heading">
+        <h2 id="board-heading" data-es="Tablero de necesidades">Needs board</h2>
+        <div class="board-meta">
+          <p class="muted"><span data-es="Leído a las">Read at</span> <span id="read-at">…</span></p>
+          <button type="button" id="refresh" class="secondary" data-es="Actualizar">Refresh</button>
+        </div>
+        <div id="board-notes"></div>
+        <table>
+          <caption class="visually-hidden" data-es="Lo que necesita cada lugar, agrupado">
+            What each place needs, grouped
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" data-es="Necesidad">Need</th>
+              <th scope="col" data-es="Lugares">Places</th>
+              <th scope="col" data-es="Quién y con sus palabras">Who, in their own words</th>
+            </tr>
+          </thead>
+          <tbody id="needs"></tbody>
+        </table>
+      </section>
+
+      <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading" data-es="O pregúntale al asistente">Or ask our assistant</h2>
+        <p
+          data-es="Por ejemplo: «Tengo 20 litros de agua y cobijas, ¿a dónde las llevo?» o «Pregúntale al hospital si aceptan voluntarios». Puede consultar a cada lugar directamente, con su propio agente."
+        >
+          For example: “I have 20 litres of water and some blankets, where should I take them?” or “Ask the
+          hospital whether they take volunteers”. It can ask each place directly, through the place's own
+          agent.
+        </p>
+        <p
+          class="assistant-note"
+          data-es="Tus mensajes van al modelo de IA de la configuración de abajo (lo paga este sitio, a menos que agregues tu propia clave)."
+        >
+          Your messages go to the AI model in the settings below (paid by this site unless you add your own
+          key).
+        </p>
+        <div class="voice-tools" data-voice-tools></div>
+        <p id="assistant-status" role="status">
+          Connecting the assistant… If this message stays, the assistant could not load. The forms above work
+          without it.
+        </p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="looking-heading">
+        <h2 id="looking-heading" data-es="¿Buscas a alguien?">Looking for someone?</h2>
+        <p
+          data-es="Este portal no busca personas. Usa el escritorio de Lazo: pregunta a todos los lugares con respuestas firmadas, y la persona encontrada decide si te responde."
+        >
+          This portal does not search for people. Use the Lazo family desk: it asks every place with signed
+          answers, and the person found decides whether to answer you.
+        </p>
+        <p><a id="desk-link" href="#" data-es="Abrir el escritorio de Lazo">Open the Lazo family desk</a></p>
+      </section>
+
+      <section class="panel" aria-labelledby="places-heading">
+        <h2 id="places-heading">
+          <span data-es="Lugares que lee este portal">Places this portal reads</span> (<span id="place-count"
+            >0</span
+          >)
+        </h2>
+        <p id="source" class="muted"></p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" data-es="Lugar">Place</th>
+              <th scope="col" data-es="Tipo">Kind</th>
+              <th scope="col" data-es="Zona">Area</th>
+              <th scope="col" data-es="Red de agentes">Agent network</th>
+            </tr>
+          </thead>
+          <tbody id="places"></tbody>
+        </table>
+        <div id="not-approved"></div>
+        <p class="muted">
+          <span data-es="Otros sitios agénticos pueden llamar a este portal:"
+            >Other agentic sites can call this portal:</span
+          >
+          <a href="agent-manifest.json">agent-manifest.json</a> ·
+          <a href="ayuda_cdmx.network.json">ayuda_cdmx.network.json</a>
+        </p>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p
+        data-es="Ayuda CDMX es un ejemplo ficticio, de código abierto (Apache-2.0), hecho sobre los lugares abiertos de Lazo."
+      >
+        Ayuda CDMX is a fictional, open source (Apache-2.0) example built on Lazo's open places.
+      </p>
+    </footer>
+  </body>
+</html>

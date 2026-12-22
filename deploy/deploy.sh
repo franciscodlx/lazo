@@ -67,6 +67,10 @@ $COMPOSE up -d desk
 for _ in $(seq 1 60); do curl -sf http://127.0.0.1:7330/healthz | grep -q '"pinned":true' && break; sleep 2; done
 curl -sf http://127.0.0.1:7330/healthz | grep -q '"pinned":true' || { echo "  desk did not start pinned"; $COMPOSE logs --tail 40 desk; exit 1; }
 echo "  desk up, directory pinned"
+$COMPOSE up -d portal
+for _ in $(seq 1 60); do curl -sf http://127.0.0.1:7334/healthz >/dev/null && break; sleep 2; done
+curl -sf http://127.0.0.1:7334/healthz >/dev/null || { echo "  portal did not start"; $COMPOSE logs --tail 40 portal; exit 1; }
+echo "  portal up"
 if [ "$SEED" = true ]; then
   for id in $PLACE_IDS; do
     case "$id" in albergue-norte) p=7331 ;; hospital-sur) p=7332 ;; *) p=7333 ;; esac
@@ -77,7 +81,7 @@ docker image prune -f >/dev/null
 REMOTE
 
 echo "→ public addresses"
-for url in "$DESK_ORIGIN" $(for p in "${PLACES[@]}"; do read -r _ _ origin <<<"$p"; echo "$origin"; done); do
+for url in "$DESK_ORIGIN" "$PORTAL_ORIGIN" $(for p in "${PLACES[@]}"; do read -r _ _ origin <<<"$p"; echo "$origin"; done); do
   printf '  %-52s %s\n' "$url/healthz" "$(curl -s -o /dev/null -w '%{http_code}' "$url/healthz" || echo '---')"
 done
 echo "  (000 or 404 until the tunnel routes are applied: see docs/DEPLOY.md)"

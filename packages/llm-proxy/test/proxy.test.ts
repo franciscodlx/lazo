@@ -162,3 +162,52 @@ describe('llmRouter', () => {
     expect((await post()).status).toBe(200);
   });
 });
+
+describe('a visitor who stops mid-answer', () => {
+  it('ends that response only: the server keeps answering', async () => {
+    const { createServer } = await import('node:http');
+    let upstreamAborted = false;
+    // An upstream that sends one chunk, then waits forever (until aborted).
+    const slow: typeof fetch = (_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('data: {"choices":[]}\n\n'));
+          init?.signal?.addEventListener('abort', () => {
+            upstreamAborted = true;
+            controller.error(new DOMException('This operation was aborted', 'AbortError'));
+          });
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }));
+    };
+    const app = express();
+    app.use(
+      '/v1',
+      llmRouter({ upstream: 'https://up.example/v1', apiKey: 'k', policy: { model: 'm' }, fetch: slow }),
+    );
+    const server = createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    const { port } = server.address() as { port: number };
+    const url = `http://127.0.0.1:${port}/v1/chat/completions`;
+    const body = JSON.stringify({ messages: [{ role: 'user', content: 'hola' }], stream: true });
+    const stop = new AbortController();
+    const first = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      signal: stop.signal,
+    });
+    const reader = first.body?.getReader();
+    await reader?.read();
+    stop.abort();
+    await expect.poll(() => upstreamAborted).toBe(true);
+    // The server is still up and answers the next call.
+    const models = await fetch(`http://127.0.0.1:${port}/v1/models`);
+    expect(models.status).toBe(200);
+    await new Promise<void>((resolve) =>
+      server.close(() => {
+        resolve();
+      }),
+    );
+  });
+});

@@ -1,0 +1,24 @@
+{
+  "name": "Ayuda CDMX (fictional demo portal)",
+  "desk": {
+    "origin": "https://lazo.franciscodlx.dev",
+    "network": "lazo_desk"
+  },
+  "places": [
+    {
+      "origin": "https://lazo-albergue-norte.franciscodlx.dev",
+      "network": "albergue_norte",
+      "name": "Albergue Deportivo Norte"
+    },
+    {
+      "origin": "https://lazo-hospital-sur.franciscodlx.dev",
+      "network": "hospital_sur",
+      "name": "Hospital Comunitario Sur"
+    },
+    {
+      "origin": "https://lazo-puesto-xochimilco.franciscodlx.dev",
+      "network": "puesto_xochimilco",
+      "name": "Puesto de Socorro Xochimilco"
+    }
+  ]
+}

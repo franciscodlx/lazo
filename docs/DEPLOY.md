@@ -9,6 +9,7 @@ Cloudflare tunnel of that machine (ADR 0011).
 | Albergue Deportivo Norte     | https://lazo-albergue-norte.franciscodlx.dev    | 7331                    |
 | Hospital Comunitario Sur     | https://lazo-hospital-sur.franciscodlx.dev      | 7332                    |
 | Puesto de Socorro Xochimilco | https://lazo-puesto-xochimilco.franciscodlx.dev | 7333                    |
+| Ayuda CDMX (portal)          | https://lazo-ayuda.franciscodlx.dev             | 7334                    |
 
 ## Before the first deploy
 

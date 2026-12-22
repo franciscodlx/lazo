@@ -9,3 +9,4 @@ vendor/
 apps/shelter/site/static/
 apps/shelter/site/*.tpl*
 apps/desk/site/*.tpl*
+apps/portal/site/*.tpl*

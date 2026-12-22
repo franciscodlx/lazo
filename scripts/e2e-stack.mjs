@@ -1,5 +1,5 @@
 // The whole stack for Playwright, on its own ports and temp folders (never the dev build):
-//   7336 family desk · 7337 albergue-norte · 7338 hospital-sur · 7339 puesto-xochimilco
+//   7336 family desk · 7337 albergue-norte · 7338 hospital-sur · 7339 puesto-xochimilco · 7335 Ayuda CDMX portal
 // No model key: the end-to-end tests drive the pages' own forms, which need no AI.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
@@ -50,6 +50,12 @@ execFileSync('pnpm', ['--filter', '@lazo/desk', 'build:site', '--directory', 'e2
 });
 run(['--filter', '@lazo/desk', 'start'], { PORT: '7336', SITE_DIR: join(work, 'desk'), DIRECTORY: 'e2e' });
 await healthy(7336);
+execFileSync('pnpm', ['--filter', '@lazo/portal', 'build:site', '--portal', 'e2e'], {
+  ...quiet,
+  env: { ...env, SITE_DIR: join(work, 'portal') },
+});
+run(['--filter', '@lazo/portal', 'start'], { PORT: '7335', SITE_DIR: join(work, 'portal'), PORTAL: 'e2e' });
+await healthy(7335);
 const stop = () => {
   for (const child of children) child.kill();
   process.exit(0);

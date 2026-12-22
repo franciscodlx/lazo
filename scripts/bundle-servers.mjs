@@ -8,6 +8,7 @@ await build({
   entryPoints: {
     shelter: 'apps/shelter/src/main/server.ts',
     desk: 'apps/desk/src/server.ts',
+    portal: 'apps/portal/src/server.ts',
     pin: 'apps/desk/scripts/pin.ts',
     seed: 'apps/shelter/scripts/seed.ts',
   },

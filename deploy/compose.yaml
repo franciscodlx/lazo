@@ -1,4 +1,4 @@
-# Lazo on one machine: three demo places and the family desk, each on its own port, reached
+# Lazo on one machine: three demo places, the family desk and the Ayuda CDMX portal, each on its own port, reached
 # through the Cloudflare tunnel as its own https origin (ADR 0011). Ports bind to localhost only.
 #   docker compose -f deploy/compose.yaml up -d --build
 # Env: ../../.env (shared: MUSE_* , LLM_*, INTAKE_AI) then passcodes/<place>.env (STAFF_PASSCODE),
@@ -75,6 +75,20 @@ services:
     ports: ['127.0.0.1:${LAZO_PORT_BASE:-733}0:7330']
     volumes: ['desk:/data']
     depends_on: [albergue-norte, hospital-sur, puesto-xochimilco]
+
+  portal:
+    <<: *place
+    command: ['node', 'server/portal.mjs']
+    env_file:
+      - path: ${LAZO_ENV_FILE:-../../.env}
+        required: false
+    environment:
+      PORT: '7334'
+      SITE_DIR: /app/portal
+      PORTAL: /app/portal-sites/${LAZO_DIRECTORY:-production}.json
+    ports: ['127.0.0.1:${LAZO_PORT_BASE:-733}4:7334']
+    volumes: []
+    depends_on: [desk]
 
 volumes:
   albergue-norte:

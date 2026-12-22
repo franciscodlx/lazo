@@ -1,5 +1,6 @@
 // Everything, as in production but on one machine, each site on its own origin:
 //   7331–7333 the three demo places · 7330 the family desk (pinned to the places' keys)
+//   7334 Ayuda CDMX, a portal that is not Lazo and finds the places through the desk's directory
 // Loads .env (MUSE_API_KEY turns on the site-funded AI router; STAFF_PASSCODE, or dev-passcode-123).
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -37,8 +38,11 @@ execFileSync('pnpm', ['--filter', '@lazo/desk', 'pin'], { stdio: 'inherit', env 
 execFileSync('pnpm', ['--filter', '@lazo/desk', 'build:site'], { stdio: 'inherit', env });
 run(['--filter', '@lazo/desk', 'start'], { PORT: '7330' });
 await healthy(7330);
+execFileSync('pnpm', ['--filter', '@lazo/portal', 'build:site'], { stdio: 'inherit', env });
+run(['--filter', '@lazo/portal', 'start'], { PORT: '7334' });
+await healthy(7334);
 console.log(
-  `\nLazo is running. Family desk: http://localhost:7330/  ·  places: :7331 :7332 :7333 (staff: /staff)\n`,
+  `\nLazo is running. Family desk: http://localhost:7330/  ·  places: :7331 :7332 :7333 (staff: /staff)  ·  Ayuda CDMX portal: http://localhost:7334/\n`,
 );
 const stop = () => {
   for (const child of children) child.kill();

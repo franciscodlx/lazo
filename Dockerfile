@@ -1,5 +1,5 @@
-# One image for every Lazo site: the three demo places and the family desk (deploy/compose.yaml
-# runs it four times). Sites are built here, with the challenge's build_network.mjs; servers are
+# One image for every Lazo site: the three demo places, the family desk and the Ayuda CDMX portal
+# (deploy/compose.yaml runs it five times). Sites are built here, with the challenge's build_network.mjs; servers are
 # bundled with esbuild. Only better-sqlite3 (native) is installed in the final image.
 #   docker build -t lazo .   (context = repo root)
 
@@ -16,9 +16,11 @@ ARG LAZO_DESK_ORIGINS=https://lazo.franciscodlx.dev
 ARG LAZO_DIRECTORY=production
 RUN LAZO_DESK_ORIGINS=$LAZO_DESK_ORIGINS SITES_DIR=/out/sites pnpm --filter @lazo/shelter build:site --all \
   && SITE_DIR=/out/desk pnpm --filter @lazo/desk build:site --directory $LAZO_DIRECTORY \
+  && SITE_DIR=/out/portal pnpm --filter @lazo/portal build:site --portal $LAZO_DIRECTORY \
   && node scripts/bundle-servers.mjs /out/server \
   && cp -r apps/shelter/shelters /out/shelters \
-  && mkdir -p /out/directory && cp apps/desk/directory/*.json /out/directory/
+  && mkdir -p /out/directory /out/portal-sites && cp apps/desk/directory/*.json /out/directory/ \
+  && cp apps/portal/sites/*.json /out/portal-sites/
 
 FROM toolchain AS native
 WORKDIR /native
@@ -37,5 +39,6 @@ COPY --from=build /out .
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME ["/data"]
-# Each service sets SHELTER/PORT/SITE_DIR (places) or DIRECTORY/DIRECTORY_FILE/SITE_DIR (desk).
+# Each service sets SHELTER/PORT/SITE_DIR (places), DIRECTORY/DIRECTORY_FILE/SITE_DIR (desk) or
+# PORTAL/SITE_DIR (portal).
 CMD ["node", "server/shelter.mjs"]

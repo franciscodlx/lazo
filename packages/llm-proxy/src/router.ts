@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import express, { type Request, type Response } from 'express';
 import { DEFAULT_POLICY, prepareCompletion, type Policy } from './policy.ts';
@@ -102,10 +103,14 @@ export function llmRouter(options: ProxyOptions): express.Router {
       res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/json');
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Accel-Buffering', 'no');
-      Readable.fromWeb(upstream.body as NodeReadableStream).pipe(res);
+      // pipeline, never .pipe(): a visitor who stops or closes the tab aborts the stream, and that
+      // error must end this response only, not the whole server.
+      await pipeline(Readable.fromWeb(upstream.body as NodeReadableStream), res);
     } catch {
       if (!res.headersSent) refuse(502, DOWN);
-      else res.end();
+      else if (!res.destroyed) res.end();
+    } finally {
+      clearTimeout(timer);
     }
   });
 

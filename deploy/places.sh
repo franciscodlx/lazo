@@ -6,6 +6,8 @@ PLACES=(
   "puesto-xochimilco 7333 https://lazo-puesto-xochimilco.franciscodlx.dev"
 )
 export DESK_ORIGIN="https://lazo.franciscodlx.dev"
+# Ayuda CDMX, the example portal that is not Lazo (ADR 0013).
+export PORTAL_ORIGIN="https://lazo-ayuda.franciscodlx.dev"
 
 # pin_args: the --resolve flags that let `pin` read each place inside the compose network.
 pin_args() {

@@ -1,0 +1,24 @@
+{
+  "name": "Ayuda CDMX (fictional demo portal)",
+  "desk": {
+    "origin": "http://localhost:7330",
+    "network": "lazo_desk"
+  },
+  "places": [
+    {
+      "origin": "http://localhost:7331",
+      "network": "albergue_norte",
+      "name": "Albergue Deportivo Norte"
+    },
+    {
+      "origin": "http://localhost:7332",
+      "network": "hospital_sur",
+      "name": "Hospital Comunitario Sur"
+    },
+    {
+      "origin": "http://localhost:7333",
+      "network": "puesto_xochimilco",
+      "name": "Puesto de Socorro Xochimilco"
+    }
+  ]
+}
