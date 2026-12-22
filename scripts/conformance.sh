@@ -14,5 +14,6 @@ if [[ -z "${CHROME:-}" ]]; then
     if [[ -n "$candidate" && -x "$candidate" ]]; then CHROME="$candidate"; break; fi
   done
 fi
+# shellcheck disable=SC1090 # only the CONFORMANCE_*_API_KEY lines of .env
 [[ -f .env ]] && set -a && source <(grep -E '^CONFORMANCE_[A-Z_]+_API_KEY=.' .env) && set +a
 exec node vendor/agentic-web/conformance/check_site.mjs "$@" ${CHROME:+--chrome "$CHROME"}

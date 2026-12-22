@@ -18,7 +18,13 @@ const passcode = process.env['STAFF_PASSCODE'];
 if (passcode === undefined) throw new Error('Set STAFF_PASSCODE');
 
 const people = JSON.parse(
-  readFileSync(join(resolve(import.meta.dirname, '..'), 'shelters/seed', `${shelter}.json`), 'utf8'),
+  readFileSync(
+    join(
+      resolve(process.env['SEED_DIR'] ?? join(import.meta.dirname, '../shelters/seed')),
+      `${shelter}.json`,
+    ),
+    'utf8',
+  ),
 ) as Record<string, unknown>[];
 
 const signIn = await fetch(`${base}/api/staff/session`, {

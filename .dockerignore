@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.data
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+apps/desk/directory/*.pinned.json
+deploy/infra

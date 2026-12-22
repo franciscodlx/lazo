@@ -57,7 +57,10 @@ chose _ask me first_, so no search reveals her, yet a request reaches her. Staff
 pnpm check     # types, lint, format, unit + integration tests (147)
 pnpm e2e       # Playwright + axe (WCAG 2.2 AA): 4 sites on their own origins, desktop and phone
 pnpm conformance http://localhost:7330/ --local-site   # the judges' Stage 1 check (pnpm dev running)
+pnpm container:smoke   # the production image, tested as deployed
 ```
+
+Deploying: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 Requires Node 22.12+ and pnpm 12.
 

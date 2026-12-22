@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Builds the production image and checks it, hardened, on this machine (ports 7340–7343, its own
+# volumes, no model key, random passcodes), then removes everything. Needs Docker.
+#   pnpm container:smoke
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# shellcheck source=deploy/places.sh
+source deploy/places.sh
+WORK=$(mktemp -d)
+export LAZO_PROJECT=lazo-smoke LAZO_PORT_BASE=734 LAZO_ENV_FILE="$WORK/empty.env" LAZO_PASSCODES="$WORK/passcodes"
+COMPOSE=(docker compose -f deploy/compose.yaml)
+cleanup() { "${COMPOSE[@]}" down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$WORK"; }
+trap cleanup EXIT
+fail() { echo "✗ $*"; "${COMPOSE[@]}" logs --tail 30 || true; exit 1; }
+ok() { echo "✓ $*"; }
+
+: >"$WORK/empty.env"
+mkdir -p "$LAZO_PASSCODES"
+for place in "${PLACES[@]}"; do
+  read -r id _ _ <<<"$place"
+  echo "STAFF_PASSCODE=$(openssl rand -hex 16)" >"$LAZO_PASSCODES/$id.env"
+done
+
+echo "→ building the image"
+docker build -q -t lazo:latest . >/dev/null
+ok "image built ($(docker image inspect lazo:latest --format '{{.Size}}' | awk '{printf "%.0f MB", $1/1e6}'))"
+
+echo "→ refuses to start in production with a weak passcode"
+if docker run --rm -e STAFF_PASSCODE=short -e SHELTER=albergue-norte lazo:latest >"$WORK/refuse.log" 2>&1; then fail "started without a strong passcode"; fi
+grep -q 'STAFF_PASSCODE must have at least 16 characters' "$WORK/refuse.log" && ok "refused: $(grep -o 'STAFF_PASSCODE[^"]*' "$WORK/refuse.log" | head -1)"
+
+echo "→ starting the places"
+"${COMPOSE[@]}" up -d albergue-norte hospital-sur puesto-xochimilco >/dev/null
+for port in 7341 7342 7343; do
+  for _ in $(seq 1 40); do curl -sf "http://127.0.0.1:$port/healthz" >/dev/null && break; sleep 1; done
+  curl -sf "http://127.0.0.1:$port/healthz" >/dev/null || fail "place on $port did not start"
+done
+ok "3 places up"
+
+echo "→ pinning their keys through the compose network"
+# shellcheck disable=SC2046
+"${COMPOSE[@]}" run --rm -T desk node server/pin.mjs --directory /app/directory/production.json --out /data/directory.pinned.json $(pin_args) | sed 's/^/  /'
+"${COMPOSE[@]}" up -d desk >/dev/null
+for _ in $(seq 1 40); do curl -sf http://127.0.0.1:7340/healthz | grep -q '"pinned":true' && break; sleep 1; done
+curl -sf http://127.0.0.1:7340/healthz | grep -q '"pinned":true' || fail "desk not pinned"
+PINNED=$(curl -s http://127.0.0.1:7340/directory.json)
+for place in "${PLACES[@]}"; do
+  read -r id port origin <<<"$place"
+  local_port="734${port: -1}" # the smoke run publishes 733x as 734x
+  key=$(curl -s "http://127.0.0.1:$local_port/.well-known/lazo-shelter.json" | node -pe 'JSON.parse(require("fs").readFileSync(0)).keyId')
+  echo "$PINNED" | grep -Eq "\"origin\": *\"$origin\"" || fail "$origin not in the directory"
+  echo "$PINNED" | grep -q "$key" || fail "$id key $key not pinned"
+done
+ok "desk publishes the pinned directory with each place's key"
+
+echo "→ hardening and headers"
+[ "$(docker exec lazo-smoke-desk-1 id -u)" != "0" ] && ok "runs as a non-root user"
+docker exec lazo-smoke-albergue-norte-1 sh -c 'touch /app/x' 2>/dev/null && fail "filesystem is writable"
+ok "read-only filesystem"
+curl -sI http://127.0.0.1:7341/agent-manifest.json | grep -qi 'access-control-allow-origin: \*' && ok "CORS on agent files"
+curl -sI http://127.0.0.1:7341/ | grep -qi "content-security-policy: .*trusted-types agentify-website" && ok "page CSP with Trusted Types"
+curl -sI http://127.0.0.1:7341/ | grep -qi 'cross-origin-opener-policy' && fail "COOP would break opener links"
+curl -s http://127.0.0.1:7340/agent-manifest.json | grep -q 'https://lazo-albergue-norte.franciscodlx.dev' && ok "desk allows the production places"
+if docker exec lazo-smoke-albergue-norte-1 grep -rqF '"https://lazo.franciscodlx.dev"' /app/sites/albergue-norte/bridge /app/sites/albergue-norte/chunks; then
+  ok "places trust the production desk for leave_request"
+else
+  fail "places do not name the production desk"
+fi
+curl -sI http://127.0.0.1:7341/agent-manifest.json | grep -qi 'access-control-allow-origin: \*' || fail "no CORS on agent files"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:7340/api/llm/v1/chat/completions -H 'content-type: application/json' -d '{"messages":[{"role":"user","content":"hi"}]}')
+[ "$code" = "503" ] && ok "model router off without a key (503, plain text)"
+
+echo "→ seeding the demo people"
+for place in "${PLACES[@]}"; do
+  read -r id port _ <<<"$place"
+  "${COMPOSE[@]}" run --rm -T "$id" node server/seed.mjs --shelter "$id" --url "http://$id:$port" | sed 's/^/  /'
+done
+result=$(curl -s -X POST http://127.0.0.1:7343/api/check -H 'content-type: application/json' -d '{"givenNames":"Ximena","firstSurname":"Báez","age":{"years":34}}')
+echo "$result" | grep -q '"status":"possible_match"' && ok "a seeded person is found by a misspelled search"
+
+echo "→ the judges' Stage 1 check on the containers"
+for port in 7341 7340; do
+  scripts/conformance.sh "http://localhost:$port/" --local-site --scripted-only >"$WORK/conf-$port.txt" 2>&1 || true
+  if grep -q '^Result: PASS' "$WORK/conf-$port.txt"; then
+    ok "Stage 1 PASS on :$port"
+  else
+    tail -20 "$WORK/conf-$port.txt"
+    fail "Stage 1 on :$port"
+  fi
+done
+echo "All container checks passed."

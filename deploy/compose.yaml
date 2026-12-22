@@ -1,0 +1,83 @@
+# Lazo on one machine: three demo places and the family desk, each on its own port, reached
+# through the Cloudflare tunnel as its own https origin (ADR 0011). Ports bind to localhost only.
+#   docker compose -f deploy/compose.yaml up -d --build
+# Env: ../../.env (shared: MUSE_* , LLM_*, INTAKE_AI) then passcodes/<place>.env (STAFF_PASSCODE),
+# both kept on the server; deploy/deploy.sh creates the passcodes.
+name: ${LAZO_PROJECT:-lazo}
+
+x-place: &place
+  image: lazo:latest
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  command: ['node', 'server/shelter.mjs']
+  healthcheck:
+    test:
+      [
+        'CMD',
+        'node',
+        '-e',
+        "fetch('http://127.0.0.1:'+process.env.PORT+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+      ]
+    interval: 15s
+    timeout: 3s
+    start_period: 10s
+
+services:
+  albergue-norte:
+    <<: *place
+    build:
+      context: ..
+      args:
+        LAZO_DESK_ORIGINS: ${LAZO_DESK_ORIGINS:-https://lazo.franciscodlx.dev}
+        LAZO_DIRECTORY: ${LAZO_DIRECTORY:-production}
+    env_file:
+      - path: ${LAZO_ENV_FILE:-../../.env}
+        required: false
+      - ${LAZO_PASSCODES:-../../passcodes}/albergue-norte.env
+    environment: { SHELTER: albergue-norte, PORT: '7331', SITE_DIR: /app/sites/albergue-norte }
+    ports: ['127.0.0.1:${LAZO_PORT_BASE:-733}1:7331']
+    volumes: ['albergue-norte:/data']
+
+  hospital-sur:
+    <<: *place
+    env_file:
+      - path: ${LAZO_ENV_FILE:-../../.env}
+        required: false
+      - ${LAZO_PASSCODES:-../../passcodes}/hospital-sur.env
+    environment: { SHELTER: hospital-sur, PORT: '7332', SITE_DIR: /app/sites/hospital-sur }
+    ports: ['127.0.0.1:${LAZO_PORT_BASE:-733}2:7332']
+    volumes: ['hospital-sur:/data']
+
+  puesto-xochimilco:
+    <<: *place
+    env_file:
+      - path: ${LAZO_ENV_FILE:-../../.env}
+        required: false
+      - ${LAZO_PASSCODES:-../../passcodes}/puesto-xochimilco.env
+    environment: { SHELTER: puesto-xochimilco, PORT: '7333', SITE_DIR: /app/sites/puesto-xochimilco }
+    ports: ['127.0.0.1:${LAZO_PORT_BASE:-733}3:7333']
+    volumes: ['puesto-xochimilco:/data']
+
+  desk:
+    <<: *place
+    command: ['node', 'server/desk.mjs']
+    env_file:
+      - path: ${LAZO_ENV_FILE:-../../.env}
+        required: false
+    environment:
+      PORT: '7330'
+      SITE_DIR: /app/desk
+      DIRECTORY: /app/directory/${LAZO_DIRECTORY:-production}.json
+      DIRECTORY_FILE: /data/directory.pinned.json
+    ports: ['127.0.0.1:${LAZO_PORT_BASE:-733}0:7330']
+    volumes: ['desk:/data']
+    depends_on: [albergue-norte, hospital-sur, puesto-xochimilco]
+
+volumes:
+  albergue-norte:
+  hospital-sur:
+  puesto-xochimilco:
+  desk:

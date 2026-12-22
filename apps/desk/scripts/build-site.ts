@@ -1,8 +1,9 @@
 /**
- * Builds the family desk into dist/site/ from the pinned directory (directory/<name>.pinned.json):
- * pages and scripts (esbuild), the runtime unchanged, the agent network with one partner tool per
- * place, the manifest with those origins in allowed_peers, and /directory.json; then the
- * challenge's build_network.mjs writes and checks the published agent files.
+ * Builds the family desk into dist/site/ (or $SITE_DIR) from a directory source
+ * (directory/<name>.json: origins, networks, names): pages and scripts (esbuild), the runtime
+ * unchanged, the agent network with one partner tool per place, and the manifest with those
+ * origins in allowed_peers; then the challenge's build_network.mjs writes and checks the published
+ * agent files. Keys are not needed here: the server publishes the pinned directory (ADR 0011).
  *
  *   pnpm --filter @lazo/desk build:site [--directory local]
  */
@@ -10,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
-import { PinnedDirectorySchema } from '../src/directory.ts';
+import { DirectorySourceSchema } from '../src/directory.ts';
 
 const appRoot = resolve(import.meta.dirname, '..');
 const repoRoot = resolve(appRoot, '../..');
@@ -19,8 +20,8 @@ const siteDir = join(appRoot, 'site');
 const args = process.argv.slice(2);
 const name = args.includes('--directory') ? (args[args.indexOf('--directory') + 1] ?? 'local') : 'local';
 
-const directory = PinnedDirectorySchema.parse(
-  JSON.parse(readFileSync(join(appRoot, 'directory', `${name}.pinned.json`), 'utf8')),
+const directory = DirectorySourceSchema.parse(
+  JSON.parse(readFileSync(join(appRoot, 'directory', `${name}.json`), 'utf8')),
 );
 const out = resolve(process.env['SITE_DIR'] ?? join(appRoot, 'dist/site'));
 rmSync(out, { recursive: true, force: true });
@@ -84,7 +85,6 @@ writeFileSync(
   join(out, 'links.json'),
   JSON.stringify({ version: 1, networks: { lazo_desk: {} } }, null, 2) + '\n',
 );
-writeFileSync(join(out, 'directory.json'), JSON.stringify(directory, null, 2) + '\n');
 
 execFileSync(
   process.execPath,

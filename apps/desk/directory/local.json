@@ -1,8 +1,20 @@
 {
   "name": "Local demo",
   "places": [
-    { "origin": "http://localhost:7331", "network": "albergue_norte" },
-    { "origin": "http://localhost:7332", "network": "hospital_sur" },
-    { "origin": "http://localhost:7333", "network": "puesto_xochimilco" }
+    {
+      "origin": "http://localhost:7331",
+      "network": "albergue_norte",
+      "name": "Albergue Deportivo Norte"
+    },
+    {
+      "origin": "http://localhost:7332",
+      "network": "hospital_sur",
+      "name": "Hospital Comunitario Sur"
+    },
+    {
+      "origin": "http://localhost:7333",
+      "network": "puesto_xochimilco",
+      "name": "Puesto de Socorro Xochimilco"
+    }
   ]
 }

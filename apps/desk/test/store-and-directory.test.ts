@@ -50,9 +50,9 @@ describe('directory pinning', () => {
     const source = {
       name: 'Test',
       places: [
-        { origin: 'https://norte.example/', network: 'albergue_norte' },
-        { origin: 'https://down.example', network: 'down_place' },
-        { origin: 'https://copy.example', network: 'copy_place' },
+        { origin: 'https://norte.example/', network: 'albergue_norte', name: 'Norte' },
+        { origin: 'https://down.example', network: 'down_place', name: 'Down' },
+        { origin: 'https://copy.example', network: 'copy_place', name: 'Copy' },
       ],
     };
     const { directory, problems } = pinDirectory(

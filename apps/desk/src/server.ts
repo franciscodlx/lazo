@@ -1,21 +1,34 @@
-/** Runs the family desk: `PORT=7330 tsx src/server.ts` (after `pnpm pin` and `pnpm build:site`). */
-import { readFileSync } from 'node:fs';
+/**
+ * Runs the family desk: `DIRECTORY=local PORT=7330 tsx src/server.ts`.
+ *   DIRECTORY       directory source name (directory/<name>.json) or a path: origins and names
+ *   DIRECTORY_FILE  the pinned directory (written by `pnpm pin`), served as /directory.json
+ *   SITE_DIR        the built site (scripts/build-site.ts)
+ */
 import { join, resolve } from 'node:path';
 import { llmRouter } from '@lazo/llm-proxy';
 import { createDeskApp } from './app.ts';
-import { PinnedDirectorySchema } from './directory.ts';
+import { loadSource, pinnedReader, productionProblems } from './config.ts';
 
 const appRoot = resolve(import.meta.dirname, '..');
+const name = process.env['DIRECTORY'] ?? 'local';
+const sourceFile = name.endsWith('.json') ? resolve(name) : join(appRoot, 'directory', `${name}.json`);
+const pinnedFile = resolve(process.env['DIRECTORY_FILE'] ?? sourceFile.replace(/\.json$/, '.pinned.json'));
 const siteDir = resolve(process.env['SITE_DIR'] ?? join(appRoot, 'dist/site'));
 const port = Number(process.env['PORT'] ?? 7330);
-const directory = PinnedDirectorySchema.parse(
-  JSON.parse(readFileSync(join(siteDir, 'directory.json'), 'utf8')),
-);
+const source = loadSource(sourceFile);
 
+const problems = productionProblems(process.env, source);
+if (problems.length > 0) {
+  console.error(`Refusing to start in production:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+
+const directory = pinnedReader(pinnedFile);
 const app = createDeskApp({
   siteDir,
-  placeOrigins: directory.places.map((place) => place.origin).filter((origin) => origin.startsWith('http:')),
-  trustProxy: process.env['NODE_ENV'] === 'production',
+  placeOrigins: source.places.map((place) => new URL(place.origin).origin),
+  directory,
+  trustProxy: process.env['TRUST_PROXY'] === '1',
   llm: llmRouter({
     upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',
     apiKey: process.env['MUSE_API_KEY'],
@@ -26,8 +39,9 @@ const app = createDeskApp({
 });
 const server = app.listen(port, () => {
   console.log(
-    `Lazo family desk on http://localhost:${port} (${directory.places.length} places, directory "${directory.name}")`,
+    `Lazo family desk on http://localhost:${port} (${source.places.length} places, "${source.name}")`,
   );
+  console.log(`Pinned directory: ${directory() === undefined ? `not yet (${pinnedFile})` : 'yes'}`);
   console.log(
     `Site-funded AI router: ${process.env['MUSE_API_KEY'] ? 'on (Muse)' : 'off (visitors bring their own key)'}`,
   );

@@ -1,0 +1,51 @@
+# Stub — lazo (Open Agentic Web Challenge). The logic lives in franciscodlx/ci-projects.
+# Quality (types, lint with layer boundaries, prettier, unit + integration tests, shellcheck), E2E
+# with Playwright + axe on four sites on their own origins (no model, no secrets), the Docker
+# image tested exactly as deployed (refuses weak passcodes, hardened, keys pinned through the
+# compose network, demo seed, the judges' Stage 1 check inside it) and a secret scan.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    uses: franciscodlx/ci-projects/.github/workflows/node-ci.yml@v1
+    with:
+      # Hub convention: a new CI starts non-blocking; drop this after a week in green.
+      allow-failure: true
+      node-version-file: .nvmrc
+      commands: |
+        pnpm check
+        pnpm --filter @lazo/match test:coverage
+        pnpm --filter @lazo/shelter test:coverage
+        shellcheck -x deploy/*.sh scripts/*.sh
+
+  e2e:
+    uses: franciscodlx/ci-projects/.github/workflows/node-ci.yml@v1
+    with:
+      allow-failure: true
+      node-version-file: .nvmrc
+      commands: |
+        pnpm exec playwright install --with-deps chromium
+        CI=true pnpm e2e
+
+  image:
+    uses: franciscodlx/ci-projects/.github/workflows/node-ci.yml@v1
+    with:
+      allow-failure: true
+      node-version-file: .nvmrc
+      commands: |
+        pnpm container:smoke
+
+  secrets:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: franciscodlx/ci-projects/.github/workflows/secret-scan.yml@v1

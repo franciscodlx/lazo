@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { llmRouter } from '@lazo/llm-proxy';
 import { shelterIdentity } from '../application/shelter-info.ts';
-import { loadShelterConfig } from '../infrastructure/config.ts';
+import { loadShelterConfig, productionProblems } from '../infrastructure/config.ts';
 import { loadOrCreateKeys } from '../infrastructure/keys.ts';
 import {
   openDatabase,
@@ -29,8 +29,15 @@ const port = Number(process.env['PORT'] ?? 7331);
 const dataDir = resolve(process.env['DATA_DIR'] ?? join(appRoot, '.data'), shelterId);
 const siteDir = resolve(process.env['SITE_DIR'] ?? join(appRoot, 'dist/sites', shelterId));
 const production = process.env['NODE_ENV'] === 'production';
+const sheltersDir = resolve(process.env['SHELTERS_DIR'] ?? join(appRoot, 'shelters'));
 
-const config = loadShelterConfig(join(appRoot, 'shelters', `${shelterId}.json`));
+const problems = productionProblems(process.env);
+if (problems.length > 0) {
+  console.error(`Refusing to start in production:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+
+const config = loadShelterConfig(join(sheltersDir, `${shelterId}.json`));
 mkdirSync(dataDir, { recursive: true });
 const keys = await loadOrCreateKeys(join(dataDir, 'key.json'));
 const db = openDatabase(join(dataDir, 'shelter.db'));
@@ -74,7 +81,7 @@ const app = createApp({
   identity: shelterIdentity(profile, keys.keyId, keys.publicKey),
   sessions,
   siteDir,
-  trustProxy: production,
+  trustProxy: process.env['TRUST_PROXY'] === '1',
   secureCookies: production,
   llm: llmRouter({
     upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',

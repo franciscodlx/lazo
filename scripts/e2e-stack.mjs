@@ -48,7 +48,7 @@ execFileSync('pnpm', ['--filter', '@lazo/desk', 'build:site', '--directory', 'e2
   ...quiet,
   env: { ...env, SITE_DIR: join(work, 'desk') },
 });
-run(['--filter', '@lazo/desk', 'start'], { PORT: '7336', SITE_DIR: join(work, 'desk') });
+run(['--filter', '@lazo/desk', 'start'], { PORT: '7336', SITE_DIR: join(work, 'desk'), DIRECTORY: 'e2e' });
 await healthy(7336);
 const stop = () => {
   for (const child of children) child.kill();

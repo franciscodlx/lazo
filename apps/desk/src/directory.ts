@@ -3,15 +3,24 @@ import { ShelterIdentitySchema, type ShelterIdentity } from '@lazo/protocol';
 
 /**
  * A directory is the desk's trust anchor (ADR 0004): which places it asks, and the key each one's
- * answers must carry. `directory/<name>.json` lists addresses; `pnpm pin` reads each place's
+ * answers must carry. `directory/<name>.json` lists addresses and names (enough to build the site);
+ * `pnpm pin`, run once the places are up, reads each place's
  * published identity once, prints the fingerprints for a person to check, and writes
- * `<name>.pinned.json`, which the site publishes as /directory.json.
+ * the pinned file, which the desk's server publishes as /directory.json.
  */
 export const DirectorySourceSchema = z
   .object({
     name: z.string().min(1),
     places: z
-      .array(z.object({ origin: z.url(), network: z.string().regex(/^[a-z][a-z0-9_]{2,40}$/) }).strict())
+      .array(
+        z
+          .object({
+            origin: z.url(),
+            network: z.string().regex(/^[a-z][a-z0-9_]{2,40}$/),
+            name: z.string().min(1).max(80),
+          })
+          .strict(),
+      )
       .min(1),
   })
   .strict();

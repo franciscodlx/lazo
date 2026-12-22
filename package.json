@@ -22,7 +22,9 @@
     "build:sites": "pnpm --filter @lazo/shelter build:site --all",
     "conformance": "scripts/conformance.sh",
     "dev:shelters": "node scripts/dev-shelters.mjs",
-    "dev": "node scripts/dev.mjs"
+    "dev": "node scripts/dev.mjs",
+    "container:smoke": "deploy/container-smoke.sh",
+    "deploy:homelab": "deploy/deploy.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -31,6 +33,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
     "@types/node": "22.20.7",
+    "esbuild": "0.28.2",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "husky": "9.1.7",

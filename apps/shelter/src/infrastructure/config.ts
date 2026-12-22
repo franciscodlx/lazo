@@ -38,3 +38,17 @@ export function listShelterIds(folder: string): string[] {
     .map((entry) => entry.name.replace(/\.json$/, ''))
     .sort();
 }
+
+/** What a shelter refuses to start without in production (checked by `server.ts`, tested). */
+export function productionProblems(env: NodeJS.ProcessEnv): string[] {
+  if (env['NODE_ENV'] !== 'production') return [];
+  const problems: string[] = [];
+  if ((env['STAFF_PASSCODE'] ?? '').length < 16)
+    problems.push('STAFF_PASSCODE must have at least 16 characters');
+  if (env['TRUST_PROXY'] !== '1')
+    problems.push('set TRUST_PROXY=1 behind the Cloudflare tunnel (per-visitor limits need the real IP)');
+  for (const origin of (env['LAZO_DESK_ORIGINS'] ?? '').split(',').filter((o) => o.trim().length > 0)) {
+    if (!origin.trim().startsWith('https://')) problems.push(`desk origin ${origin.trim()} must use https`);
+  }
+  return problems;
+}

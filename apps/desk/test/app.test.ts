@@ -10,14 +10,17 @@ function site() {
   const dir = mkdtempSync(join(tmpdir(), 'lazo-desk-'));
   mkdirSync(join(dir, 'bridge'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html>');
-  writeFileSync(join(dir, 'directory.json'), '{"places":[]}');
   writeFileSync(join(dir, 'bridge', 'action-bridge.html'), '<!doctype html>');
   return dir;
 }
 
 describe('family desk server', () => {
   it('serves the page with a CSP that lets it reach and frame the pinned places, and the directory to anyone', async () => {
-    const app = createDeskApp({ siteDir: site(), placeOrigins: ['http://localhost:7331'] });
+    const app = createDeskApp({
+      siteDir: site(),
+      placeOrigins: ['http://localhost:7331'],
+      directory: () => ({ protocol: 'lazo/1', name: 'T', pinnedAt: 'x', places: [] }),
+    });
     const page = await request(app).get('/').expect(200);
     expect(page.headers['content-security-policy']).toContain(
       "connect-src 'self' https: http://localhost:7331",
@@ -27,7 +30,7 @@ describe('family desk server', () => {
     expect(
       (await request(app).get('/directory.json').expect(200)).headers['access-control-allow-origin'],
     ).toBe('*');
-    await request(app).get('/healthz').expect(200);
+    expect((await request(app).get('/healthz').expect(200)).body).toEqual({ ok: true, pinned: true });
     await request(app).get('/nothing-here').expect(404);
   });
 
@@ -36,7 +39,13 @@ describe('family desk server', () => {
     llm.get('/models', (_req, res) => {
       res.json({ data: [{ id: 'muse-spark-1.3' }] });
     });
-    const app = createDeskApp({ siteDir: site(), placeOrigins: [], llm, trustProxy: true });
+    const app = createDeskApp({
+      siteDir: site(),
+      placeOrigins: [],
+      llm,
+      trustProxy: true,
+      directory: () => undefined,
+    });
     expect((await request(app).get('/api/llm/v1/models').expect(200)).body).toEqual({
       data: [{ id: 'muse-spark-1.3' }],
     });

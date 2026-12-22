@@ -37,6 +37,11 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - **Intake (ADR 0010):** readers only make drafts; registering is always a staff action, row by row. Media checked
   by bytes (`domain/media.ts`); audio is 16 kHz mono WAV made in the browser. Images/audio never stored or logged.
   `pnpm --filter @lazo/shelter intake:sample` runs real Muse on `apps/shelter/samples/` (costs tokens).
+- **Production (ADR 0011, docs/DEPLOY.md):** one image, four services (`deploy/compose.yaml`), ports 7330–7333 on
+  127.0.0.1 of nitro-lab; tunnel routes are added by the user in the Cloudflare dashboard. `pnpm container:smoke`
+  before any deploy. **Never deploy (`pnpm deploy:homelab`) unless the user asks.** Production refusals live in
+  `productionProblems` (shelter `infrastructure/config.ts`, desk `src/config.ts`), with tests.
+- CI stub comes from `~/Dev/ci/github-franciscodlx/callers/lazo` (edit there, then `scripts/install-callers.sh lazo <repo> --apply`).
 - After changing `directory/*.json` or a place's key: `pnpm --filter @lazo/desk pin` then rebuild the desk.
 - Ports: 7330 (desk), 7331–7333 (demo places), 7336–7339 (E2E stack).
 
