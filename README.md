@@ -135,6 +135,10 @@ Built in iterations, each with tests, an ADR and its own commit.
 | 9   | Long-term trust: signed key rotation and revocation, data that expires when an emergency closes, a hash-chained change log, a [threat model](docs/THREAT-MODEL.md) ([ADR 0014](docs/adr/0014-long-term-trust.md))        | Done   |
 | 10  | Field robustness: chaos tests (a place down, too slow, tampered), pages 13× lighter with an enforced slow-3G budget, CSV/Excel lists, k6 load and abuse tests ([ADR 0015](docs/adr/0015-field-robustness.md))            | Done   |
 | 11  | Measurable AI quality: intake evals (photos, voice, text, spreadsheets) scored by code, a gate against a committed baseline, [docs/EVALS.md](docs/EVALS.md) ([ADR 0016](docs/adr/0016-measurable-intake-quality.md))     | Done   |
+| 12  | Discoverable beyond the browser: NANDA AgentFacts on every site (a place's `did:key` is its signing key) and a read-only MCP server on each place ([ADR 0018](docs/adr/0018-nanda-agentfacts-and-mcp.md))                | Done   |
+| 13  | Open your place: a page where an organisation gets its configuration, key and the command to run its own Shelter Kit                                                                                                     | Next   |
+| 14  | Otari integrated: a live fallback provider, the official check with a visitor key, intake evals on Otari's model                                                                                                         |        |
+| 15  | Families without data: request status by SMS and an ultralight page                                                                                                                                                      |        |
 
 ## License
 

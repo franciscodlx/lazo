@@ -61,3 +61,4 @@ export function serveSite(app: express.Express, siteDir: string, policy: PagePol
     }),
   );
 }
+export * from './agentfacts.ts';

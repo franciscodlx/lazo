@@ -51,3 +51,16 @@ describe('family desk server', () => {
     });
   });
 });
+
+describe('AgentFacts (ADR 0018)', () => {
+  it('the desk publishes AgentFacts v1 and no MCP server', async () => {
+    const { AgentFactsV1 } = await import('../../../packages/site-host/test/agentfacts-v1.ts');
+    const app = createDeskApp({ siteDir: site(), placeOrigins: [], directory: () => undefined });
+    const facts = (await request(app).get('/agentfacts').set('Host', 'desk.example').expect(200)).body as {
+      endpoints: { static: string[] };
+    };
+    expect(AgentFactsV1.safeParse(facts).success).toBe(true);
+    expect(facts.endpoints.static[0]).toBe('http://desk.example/lazo_desk');
+    expect(facts.endpoints.static.some((e) => e.endsWith('/mcp'))).toBe(false);
+  });
+});

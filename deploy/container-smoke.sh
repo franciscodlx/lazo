@@ -90,6 +90,14 @@ curl -s http://127.0.0.1:7343/api/audit/head | grep -q '"shelterId":"puesto-xoch
 "${COMPOSE[@]}" restart puesto-xochimilco >/dev/null
 for _ in $(seq 1 40); do curl -sf http://127.0.0.1:7343/healthz >/dev/null && break; sleep 1; done
 curl -s http://127.0.0.1:7343/.well-known/lazo-shelter.json | grep -q '"type":"lazo/key-succession"' && ok "key rotated in the container, succession published"
+echo "→ NANDA AgentFacts and MCP (ADR 0018)"
+for port in 7340 7341 7344; do
+  curl -sf "http://127.0.0.1:$port/agentfacts" | grep -q '"agent_name":"urn:agent:lazo:' || fail "no AgentFacts on :$port"
+done
+curl -sf http://127.0.0.1:7341/agentfacts | grep -q '"did":"did:key:z6Mk' && ok "AgentFacts on desk, place and portal; the place's did:key is its signing key"
+mcp=$(curl -s -X POST http://127.0.0.1:7341/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}')
+echo "$mcp" | grep -q '"serverInfo"' && ok "read-only MCP answers on the place"
 echo "→ the judges' Stage 1 check on the containers"
 for port in 7341 7340 7344; do
   scripts/conformance.sh "http://localhost:$port/" --local-site --scripted-only >"$WORK/conf-$port.txt" 2>&1 || true

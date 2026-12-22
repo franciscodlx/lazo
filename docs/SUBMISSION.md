@@ -84,6 +84,9 @@ All places and people in the demo are fictional.
   Muse also reads list photos (vision, strict JSON schema) and voice (speech recognition).
 - **Field-ready:** Spanish and English everywhere, speak-instead-of-typing, read-aloud with the
   browser's own voice, a staff PWA with an IndexedDB queue and idempotent registration.
+- **Discoverable beyond the browser:** every site publishes NANDA AgentFacts (a place's `did:key` is
+  the key that signs its answers), and each place runs a read-only MCP server, so Claude or any MCP
+  client can ask a shelter, with the same signed, privacy-preserving answers.
 - **Trust that lasts an emergency:** keys rotate without re-pinning (the old key signs the new one;
   the browser follows the chain) and a stolen key is revoked in the directory; lists expire (people who
   left and finished requests after 90 days; everything 14 days after staff close the emergency); every

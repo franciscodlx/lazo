@@ -61,3 +61,32 @@ a family's contact in a partner request; repeat a place's reasons and rules, don
 - `@lazo/web-kit`: Trusted-Types-safe DOM, consent for multi-site sweeps, signed-answer checks, i18n.
 - `@lazo/llm-proxy`: a capped, site-funded OpenAI-compatible router (+ voice) for your own site.
 - `apps/shelter` (Shelter Kit): one command per place, from a JSON config.
+
+## 5. From an agent outside the browser: MCP (ADR 0018)
+
+Each place runs a read-only MCP server at `<origin>/mcp` (Streamable HTTP, stateless):
+
+| Tool               | Answer                                                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `check_person`     | `{ givenNames, firstSurname?, secondSurname?, ageYears?, sex?, hometown? }` → a signed answer, as `/api/check` |
+| `get_shelter_info` | public facts                                                                                                   |
+| `request_status`   | `{ code }` → a signed status, as `/api/status/:code`                                                           |
+
+For example, in an MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "albergue-norte": { "type": "http", "url": "https://lazo-albergue-norte.franciscodlx.dev/mcp" }
+  }
+}
+```
+
+Verify every answer against the place's key (`/.well-known/lazo-shelter.json`, or the key pinned in
+the desk's `/directory.json`). There is no write tool: families leave requests in the place's window.
+
+## 6. Discovery: NANDA AgentFacts
+
+Every Lazo site describes itself in the AgentFacts v1 format at `/agentfacts` (and
+`/.well-known/agentfacts.json`). A place's `provider.did` is the `did:key` of the key that signs its
+answers.

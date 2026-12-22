@@ -1,6 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
-import { serveSite, type PagePolicy } from '@lazo/site-host';
+import { serveAgentFacts, serveSite, type PagePolicy } from '@lazo/site-host';
 
 export interface PortalOptions {
   readonly siteDir: string;
@@ -12,6 +12,36 @@ export interface PortalOptions {
   readonly origins: readonly string[];
   readonly trustProxy?: boolean;
 }
+
+/** What the portal tells the NANDA Index (ADR 0018). */
+export const PORTAL_FACTS = {
+  id: 'ayuda-cdmx',
+  network: 'ayuda_cdmx',
+  label: 'Ayuda CDMX (fictional relief portal built on Lazo)',
+  description:
+    "Tells donors and volunteers what shelters, hospitals and field posts need today, read live from each place's own agentic website (found through Lazo's public directory), and repeats each place's own rule about what not to bring. Never searches for people.",
+  version: '1.0.0',
+  provider: { name: 'Ayuda CDMX (fictional demo)' },
+  jurisdiction: 'MX',
+  endpoints: ['/ayuda_cdmx', '/agent-manifest.json'],
+  skills: [
+    {
+      id: 'needs_board',
+      description: 'What every place needs today, grouped by item, with each place’s own words.',
+      inputModes: ['application/json'],
+      outputModes: ['application/json'],
+      supportedLanguages: ['es', 'en'],
+    },
+    {
+      id: 'where_to_bring',
+      description: 'Where an item helps, and where a place asked people not to bring it (its exact rule).',
+      inputModes: ['text/plain'],
+      outputModes: ['application/json'],
+      supportedLanguages: ['es', 'en'],
+    },
+  ],
+  retention: 'Nothing is stored: the page reads public facts from each place.',
+} as const;
 
 /**
  * The portal's server only serves its static site and pays for model calls. It keeps nothing:
@@ -34,6 +64,7 @@ export function createPortalApp(options: PortalOptions): express.Express {
   app.get('/healthz', (_req, res) => {
     res.json({ ok: true });
   });
+  serveAgentFacts(app, PORTAL_FACTS);
   if (options.llm !== undefined) app.use('/api/llm/v1', options.llm);
   if (options.voice !== undefined) app.use('/api/voice', options.voice);
   const policy: PagePolicy = { connect: options.origins, frames: options.origins };

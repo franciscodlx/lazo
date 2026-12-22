@@ -22,7 +22,9 @@ import {
 } from '../../src/infrastructure/sqlite.ts';
 import { RulesIntakeReader } from '../../src/infrastructure/rules-intake.ts';
 import { cryptoRandom, randomToken, systemClock, uuidIds } from '../../src/infrastructure/system.ts';
+import { shelterAgentFacts } from '../../src/main/agent-facts.ts';
 import { shelterContainer } from '../../src/main/container.ts';
+import { DEFAULT_RETENTION } from '../../src/domain/retention.ts';
 import { createApp } from '../../src/presentation/http/app.ts';
 import { StaffSessions } from '../../src/presentation/http/staff-session.ts';
 import { SHELTER } from '../support/world.ts';
@@ -69,6 +71,7 @@ async function setup(limits?: { check: number; status: number; requests: number 
   const app = createApp({
     useCases: container,
     identity: shelterIdentity(SHELTER, keys.keyId, keys.publicKey),
+    agentFacts: shelterAgentFacts(SHELTER, 'albergue_norte', keys.publicKey, DEFAULT_RETENTION),
     sessions: new StaffSessions(PASSCODE),
     siteDir,
     limits,
@@ -646,5 +649,109 @@ describe('spreadsheet intake (ADR 0015)', () => {
       .post('/api/staff/intake/text')
       .send({ text: `Nombre,Edad\n${'x,1\n'.repeat(12_000)}` })
       .expect(400);
+  });
+});
+
+describe('NANDA AgentFacts and MCP (ADR 0018)', () => {
+  it('publishes AgentFacts v1 with a did:key tied to the signing key', async () => {
+    const { AgentFactsV1 } = await import('../../../../packages/site-host/test/agentfacts-v1.ts');
+    const { didKeyFromEd25519 } = await import('@lazo/site-host');
+    const ctx = await setup();
+    const facts = (await request(ctx.app).get('/agentfacts').set('Host', 'norte.example').expect(200))
+      .body as {
+      provider: { did: string };
+      endpoints: { static: string[] };
+      skills: { id: string }[];
+    };
+    expect(AgentFactsV1.safeParse(facts).success).toBe(true);
+    expect(facts.provider.did).toBe(didKeyFromEd25519(ctx.keys.publicKey.x));
+    expect(facts.endpoints.static).toContain('http://norte.example/mcp');
+    expect(facts.skills.map((s) => s.id)).toEqual([
+      'check_person',
+      'get_shelter_info',
+      'request_status',
+      'leave_request',
+    ]);
+  });
+
+  it('answers a real MCP client with the same signed, privacy-preserving answers as the web', async () => {
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+    const { StreamableHTTPClientTransport } =
+      await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
+    const { createServer } = await import('node:http');
+    const ctx = await setup();
+    const staff = await staffAgent(ctx.app);
+    await staff
+      .post('/api/staff/residents')
+      .send({ givenNames: 'Lupe', firstSurname: 'Hernández', age: { years: 67 }, findability: 'ask_first' })
+      .expect(201);
+    await staff
+      .post('/api/staff/residents')
+      .send({
+        givenNames: 'Jimena',
+        firstSurname: 'Vaes',
+        secondSurname: 'Kiroz',
+        age: { years: 34 },
+        findability: 'open',
+      })
+      .expect(201);
+    const server = createServer(ctx.app);
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    const { port } = server.address() as { port: number };
+    const client = new Client({ name: 'lazo-test', version: '1.0.0' });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)));
+    try {
+      const tools = await client.listTools();
+      expect(tools.tools.map((t) => t.name).sort()).toEqual([
+        'check_person',
+        'get_shelter_info',
+        'request_status',
+      ]);
+      expect(tools.tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
+
+      const text = (r: unknown) =>
+        JSON.parse(
+          (r as { content: { text: string }[] }).content[0]?.text ?? '{}',
+        ) as SignedEnvelope<CheckAnswer>;
+      const found = text(
+        await client.callTool({
+          name: 'check_person',
+          arguments: { givenNames: 'Ximena', firstSurname: 'Báez', secondSurname: 'Quiroz', ageYears: 34 },
+        }),
+      );
+      expect(found.payload.result.status).toBe('possible_match');
+      expect((await verify(ctx.keys.publicKey, found)).ok).toBe(true);
+      expect(JSON.stringify(found)).not.toMatch(/Jimena|Vaes|Kiroz/);
+
+      const hidden = text(
+        await client.callTool({
+          name: 'check_person',
+          arguments: { givenNames: 'María Guadalupe', firstSurname: 'Hernández', ageYears: 67 },
+        }),
+      );
+      expect(hidden.payload.result.status).toBe('no_confirmed_match');
+
+      // Too vague to search: a signed refusal, as on the web, so nobody can enumerate the list.
+      const vague = text(await client.callTool({ name: 'check_person', arguments: { givenNames: 'M' } }));
+      expect(vague.payload.result.status).toBe('refused');
+      const unknown = await client.callTool({ name: 'request_status', arguments: { code: 'LZ-0000-0000' } });
+      expect(unknown.isError).toBe(true);
+      const info = JSON.parse(
+        (
+          (await client.callTool({ name: 'get_shelter_info', arguments: {} })) as {
+            content: { text: string }[];
+          }
+        ).content[0]?.text ?? '{}',
+      ) as { needs: string[] };
+      expect(info.needs).toEqual(['Water']);
+    } finally {
+      await client.close();
+      await new Promise<void>((resolve) =>
+        server.close(() => {
+          resolve();
+        }),
+      );
+    }
+    await request(ctx.app).get('/mcp').expect(405);
   });
 });

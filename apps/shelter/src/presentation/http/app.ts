@@ -1,6 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
-import { serveSite } from '@lazo/site-host';
+import { serveAgentFacts, serveSite, type AgentFactsInput } from '@lazo/site-host';
 import type { AuditTrail } from '../../application/audit.ts';
 import type { CheckPerson } from '../../application/check-person.ts';
 import type { CloseEmergency } from '../../application/retention.ts';
@@ -21,6 +21,7 @@ import type {
 import type { GetTracingStatus, LeaveTracingRequest } from '../../application/tracing.ts';
 import type { Resident } from '../../domain/resident.ts';
 import { auditStaff } from './audit-middleware.ts';
+import { mcpHandler } from './mcp.ts';
 import { personDto, queueItemDto, residentDto } from './dto.ts';
 import { RateLimiter } from './rate-limit.ts';
 import { AnswerSchema, FactsSchema, LeaveRequestSchema, ResidentInputSchema, toPerson } from './schemas.ts';
@@ -28,6 +29,7 @@ import { readCookie, SESSION_COOKIE, type StaffSessions } from './staff-session.
 
 /** The use cases the HTTP layer drives. `main` supplies them (see `shelterContainer`). */
 export interface ShelterUseCases {
+  readonly shelter: { readonly id: string };
   readonly shelterInfo: GetShelterInfo;
   readonly updateFacts: UpdatePublicFacts;
   readonly checkPerson: CheckPerson;
@@ -52,6 +54,8 @@ export interface ShelterUseCases {
 export interface AppOptions {
   readonly useCases: ShelterUseCases;
   readonly identity: object;
+  /** What this place tells the NANDA Index (ADR 0018), served at /agentfacts. */
+  readonly agentFacts?: AgentFactsInput;
   readonly sessions: StaffSessions;
   /** The built site for this shelter (see scripts/build-site.ts). */
   readonly siteDir: string;
@@ -128,6 +132,27 @@ export function createApp(options: AppOptions): express.Express {
   app.get('/.well-known/lazo-shelter.json', cors, (_req, res) => {
     res.json(options.identity);
   });
+  if (options.agentFacts !== undefined) serveAgentFacts(app, options.agentFacts);
+
+  // Read-only MCP for agents outside the browser (ADR 0018). Each MCP call is an HTTP request, so
+  // it gets three times the searches' budget: initialize, list and call.
+  const mcpLimiter = new RateLimiter(limits.check * 3, MINUTE);
+  const mcpCors = (req: Request, res: Response, next: NextFunction) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type, Accept, Mcp-Protocol-Version');
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  };
+  app.options('/mcp', mcpCors);
+  app.post('/mcp', mcpCors, limited(mcpLimiter), mcpHandler(uc.shelter.id, uc));
+  app.all('/mcp', (_req, res) => {
+    res.status(405).set('Allow', 'POST').json({ error: 'post_only' });
+  });
+
   // The audit chain's head, signed: anyone may keep copies to prove history was not rewritten.
   app.get('/api/audit/head', cors, async (_req, res) => {
     res.json(await uc.audit.signedHead());

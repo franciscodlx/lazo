@@ -1,6 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
-import { serveSite, type PagePolicy } from '@lazo/site-host';
+import { serveAgentFacts, serveSite, type PagePolicy } from '@lazo/site-host';
 import type { PinnedDirectory } from './directory.ts';
 
 export interface DeskOptions {
@@ -15,6 +15,44 @@ export interface DeskOptions {
   readonly directory: () => PinnedDirectory | undefined;
   readonly trustProxy?: boolean;
 }
+
+const LANGUAGES = ['es', 'en'];
+
+/**
+ * What the desk tells the NANDA Index (ADR 0018). The desk has no MCP server on purpose: its server
+ * never sees what families search for (ADR 0009); agents outside the browser ask each place's /mcp.
+ */
+export const DESK_FACTS = {
+  id: 'family-desk',
+  network: 'lazo_desk',
+  label: 'Lazo family desk',
+  description:
+    "Reconnects families after disasters without a central registry. Describe the person once, in any language: after one consent card, the visitor's browser asks every shelter, hospital and field post in the pinned directory and checks each Ed25519-signed answer. Leaves requests through each place's own agent network, in the place's own window. The server stores nothing about families.",
+  version: '1.0.0',
+  provider: { name: 'Lazo (open source, fictional demo places)' },
+  jurisdiction: 'MX',
+  endpoints: ['/lazo_desk', '/directory.json', '/agent-manifest.json'],
+  skills: [
+    {
+      id: 'search_places',
+      description:
+        'Ask every place at once whether a person may be there, behind one consent card in the visitor’s browser; each answer is signature-checked. Runs on the desk’s own page only.',
+      inputModes: ['text/plain', 'audio/wav'],
+      outputModes: ['application/json'],
+      supportedLanguages: LANGUAGES,
+      latencyBudgetMs: 9000,
+    },
+    {
+      id: 'list_places',
+      description:
+        'The places this desk can ask, with their agent networks and pinned keys (shared with every site).',
+      inputModes: ['application/json'],
+      outputModes: ['application/json'],
+      supportedLanguages: LANGUAGES,
+    },
+  ],
+  retention: 'Nothing about families is stored on the server; requests are kept in the visitor’s browser.',
+} as const;
 
 /**
  * The family desk's server is deliberately thin: it serves the static site, publishes the pinned
@@ -47,6 +85,7 @@ export function createDeskApp(options: DeskOptions): express.Express {
     }
     res.json(directory);
   });
+  serveAgentFacts(app, DESK_FACTS);
   if (options.llm !== undefined) app.use('/api/llm/v1', options.llm);
   if (options.voice !== undefined) app.use('/api/voice', options.voice);
   const policy: PagePolicy = { connect: options.placeOrigins, frames: options.placeOrigins };

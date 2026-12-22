@@ -67,3 +67,12 @@ describe('portal config', () => {
     expect(productionProblems({}, local)).toEqual([]);
   });
 });
+
+describe('AgentFacts (ADR 0018)', () => {
+  it('the portal publishes AgentFacts v1', async () => {
+    const { AgentFactsV1 } = await import('../../../packages/site-host/test/agentfacts-v1.ts');
+    const app = createPortalApp({ siteDir: site(), origins: [] });
+    const facts = (await request(app).get('/.well-known/agentfacts.json').expect(200)).body as unknown;
+    expect(AgentFactsV1.safeParse(facts).success).toBe(true);
+  });
+});

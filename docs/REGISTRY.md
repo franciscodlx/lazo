@@ -11,3 +11,18 @@ Team, Agent URL). Opening the PR publishes them: do it from your GitHub account.
 |https://lazo-puesto-xochimilco.franciscodlx.dev/|Puesto de Socorro Xochimilco (Lazo Shelter Kit)| A fictional field post on the Lazo Shelter Kit; staff register arrivals from a photo of a paper list or a voice note, and the person found decides on a bilingual screen. Callable by peers.| {{DEVPOST_TEAM}} | [Link](https://lazo-puesto-xochimilco.franciscodlx.dev/puesto_xochimilco.network.json) |
 |https://lazo-ayuda.franciscodlx.dev/|Ayuda CDMX (example built on Lazo's open places)| A fictional city relief portal that is not Lazo: it finds shelters, hospitals and field posts through Lazo's public directory, reads what each needs today from its own site, groups needs in Spanish and English by code, and repeats each place's own "please don't bring" rule. Its assistant asks any place's own network directly; its bridge shares `needs_board` and `where_to_bring` with every site.| {{DEVPOST_TEAM}} | [Link](https://lazo-ayuda.franciscodlx.dev/ayuda_cdmx.network.json) |
 ```
+
+## The NANDA Index (ADR 0018)
+
+Each site publishes its AgentFacts. Registering them in the NANDA Index publishes them: do it from
+your own account.
+
+1. Open https://index.projectnanda.org (or https://list39.org for AgentFacts) and sign in.
+2. Register each agent with its AgentFacts URL:
+   - https://lazo.franciscodlx.dev/agentfacts
+   - https://lazo-albergue-norte.franciscodlx.dev/agentfacts
+   - https://lazo-hospital-sur.franciscodlx.dev/agentfacts
+   - https://lazo-puesto-xochimilco.franciscodlx.dev/agentfacts
+   - https://lazo-ayuda.franciscodlx.dev/agentfacts
+3. Where asked for an endpoint, give the agent network URL (the first `endpoints.static` entry); for
+   the places, the read-only MCP server is `<origin>/mcp`.

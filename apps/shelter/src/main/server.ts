@@ -28,6 +28,7 @@ import { RulesIntakeReader } from '../infrastructure/rules-intake.ts';
 import { cryptoRandom, randomToken, systemClock, uuidIds } from '../infrastructure/system.ts';
 import { createApp } from '../presentation/http/app.ts';
 import { StaffSessions } from '../presentation/http/staff-session.ts';
+import { shelterAgentFacts } from './agent-facts.ts';
 import { shelterContainer } from './container.ts';
 
 const appRoot = resolve(import.meta.dirname, '../..');
@@ -69,6 +70,7 @@ const muse =
       }
     : undefined;
 
+const retention = retentionPolicy(process.env);
 const container = shelterContainer(profile, {
   residents: new SqliteResidents(db),
   requests: new SqliteTracingRequests(db),
@@ -82,7 +84,7 @@ const container = shelterContainer(profile, {
   speech: muse === undefined ? undefined : new MuseSpeechToText(muse),
   audit: new SqliteAuditLog(db),
   lifecycle: new SqliteLifecycle(db),
-  retention: retentionPolicy(process.env),
+  retention,
 });
 
 // Retention (ADR 0014): at start, then every hour.
@@ -98,6 +100,7 @@ const sessions = new StaffSessions(process.env['STAFF_PASSCODE']);
 const app = createApp({
   useCases: container,
   identity: shelterIdentity(profile, keys.keyId, keys.publicKey, loadSuccession(dataDir)),
+  agentFacts: shelterAgentFacts(profile, config.network, keys.publicKey, retention),
   sessions,
   siteDir,
   trustProxy: process.env['TRUST_PROXY'] === '1',
