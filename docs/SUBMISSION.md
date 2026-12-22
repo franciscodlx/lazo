@@ -63,7 +63,7 @@ All places and people in the demo are fictional.
 - **Spec:** MVP Profile 0.3. Every site publishes `agent-manifest.json`, a two-agent
   `.network.json` built with the challenge's `build_network.mjs`, the action bridge and discovery
   files, served with CORS on the public agent files only. The reference runtime is used
-  **unchanged**. All four public sites **pass the official Stage 1 check**, including the real
+  **unchanged**. All five public sites **pass the official Stage 1 check**, including the real
   model request.
 - **Agent networks:** each place: `shelter_desk` + `family_guide`, four site actions
   (`get_shelter_info`, `check_person`, `leave_request` (irreversible, confirmed in the place's own
@@ -98,10 +98,12 @@ All places and people in the demo are fictional.
   voice notes, typed lists, an Excel paste, and notices that are not lists) with a gate against the
   baseline. Muse: every row found, none invented, spelling kept as written, 99.5 % of fields
   ([docs/EVALS.md](EVALS.md)). The first run found three defects in the no-AI reader, now fixed.
-- **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 12 ADRs, ~190
-  unit/integration tests, 26 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop and
-  phone, a container smoke test that runs the Stage 1 check inside the production image, one
-  hardened Docker image deployed as four https origins on a homelab behind a Cloudflare tunnel.
+- **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 17 ADRs and a threat
+  model, 286 unit/integration tests, 55 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop
+  and phone (chaos and performance budgets included), k6 load tests, a container smoke test that runs
+  the Stage 1 check inside the production image, one hardened Docker image deployed as five https
+  origins on a homelab behind a Cloudflare tunnel. The site-funded AI router names a spent provider
+  account and can fall back to a second provider.
 
 ## Challenges we ran into
 

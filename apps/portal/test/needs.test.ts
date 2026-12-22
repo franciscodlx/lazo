@@ -139,6 +139,9 @@ describe('isStale', () => {
     expect(isStale('2026-12-21T13:00:00Z', now)).toBe(false);
     expect(isStale('2026-12-21T11:00:00Z', now)).toBe(true);
   });
+  it('does not flag a list as first published (the epoch): its age is unknown, not old', () => {
+    expect(isStale(new Date(0).toISOString(), now)).toBe(false);
+  });
   it('treats an unreadable date as stale', () => {
     expect(isStale('yesterday', now)).toBe(true);
   });

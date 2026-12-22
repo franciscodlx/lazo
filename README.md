@@ -55,14 +55,16 @@ In two minutes:
 
 ![Architecture](docs/architecture.png)
 
-|                                                                                                                         |                                                                                       |
-| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| ![One consent card names every place and what it receives](docs/screenshots/02-consent-card.png)                        | ![Signed answers, explained](docs/screenshots/03-signed-results.png)                  |
-| ![The family types their contact in the place's own window](docs/screenshots/04-leave-request-in-the-places-window.png) | ![Staff check rows read from a list](docs/screenshots/05-staff-intake-drafts.png)     |
-| ![The person found decides](docs/screenshots/06-the-person-decides.png)                                                 | ![The reply reaches the family](docs/screenshots/07-the-reply-reaches-the-family.png) |
-| ![In Spanish](docs/screenshots/08-desk-in-spanish.png)                                                                  | ![The staff console offline](docs/screenshots/09-staff-console-offline.png)           |
+|                                                                                                                         |                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ![One consent card names every place and what it receives](docs/screenshots/02-consent-card.png)                        | ![Signed answers, explained](docs/screenshots/03-signed-results.png)                         |
+| ![The family types their contact in the place's own window](docs/screenshots/04-leave-request-in-the-places-window.png) | ![Staff check rows read from a list](docs/screenshots/05-staff-intake-drafts.png)            |
+| ![The person found decides](docs/screenshots/06-the-person-decides.png)                                                 | ![The reply reaches the family](docs/screenshots/07-the-reply-reaches-the-family.png)        |
+| ![In Spanish](docs/screenshots/08-desk-in-spanish.png)                                                                  | ![The staff console offline](docs/screenshots/09-staff-console-offline.png)                  |
+| ![Ayuda CDMX, a site that is not Lazo, repeats each place's own rules](docs/screenshots/10-portal-what-can-i-bring.png) | ![Every staff change, hash-chained, without names](docs/screenshots/11-staff-change-log.png) |
 
-Submission text: [docs/SUBMISSION.md](docs/SUBMISSION.md) · video script: [docs/VIDEO.md](docs/VIDEO.md).
+Submission text: [docs/SUBMISSION.md](docs/SUBMISSION.md) · video script: [docs/VIDEO.md](docs/VIDEO.md) ·
+intake evals: [docs/EVALS.md](docs/EVALS.md) · threat model: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
 
 ## Try it
 

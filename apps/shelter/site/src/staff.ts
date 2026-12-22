@@ -270,8 +270,8 @@ async function renderRecords(): Promise<void> {
   state.className = report.intact ? '' : 'notice warning';
   state.textContent = report.intact
     ? tr(
-        `${report.length} changes recorded; the chain is intact.`,
-        `${report.length} cambios anotados; la cadena está intacta.`,
+        `${report.length} ${report.length === 1 ? 'change' : 'changes'} recorded; the chain is intact.`,
+        `${report.length} ${report.length === 1 ? 'cambio anotado' : 'cambios anotados'}; la cadena está intacta.`,
       )
     : tr(
         `The change log was altered at entry ${report.brokenAt ?? '?'}. Tell the coordinator.`,

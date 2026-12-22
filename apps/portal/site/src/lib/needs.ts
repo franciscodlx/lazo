@@ -170,7 +170,12 @@ export function whereToBring(item: string, places: readonly PlaceNeeds[]): Donat
 /** A place's facts older than this are shown as possibly out of date. */
 export const STALE_AFTER_HOURS = 24;
 
+/**
+ * A list staff updated more than a day ago. A place that never edited its facts publishes the
+ * epoch (as first published): its age is unknown, not old, so it is not flagged.
+ */
 export function isStale(updatedAt: string, now: Date, hours = STALE_AFTER_HOURS): boolean {
   const at = Date.parse(updatedAt);
+  if (at === 0) return false;
   return Number.isNaN(at) || now.getTime() - at > hours * 3_600_000;
 }

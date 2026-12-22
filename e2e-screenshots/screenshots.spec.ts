@@ -120,4 +120,22 @@ test('screenshots for the README and Devpost', async ({ page, request, context, 
   await shot(offline, '09-staff-console-offline');
   await es.setOffline(false);
   await es.close();
+
+  // Ayuda CDMX: a site that is not Lazo, reading the places' needs (ADR 0013).
+  await page.goto(E2E.portal);
+  await expect(page.locator('#places tr')).toHaveCount(3);
+  await page.getByLabel('What you want to bring').fill('comida');
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.locator('#check-result')).toContainText('Please do not bring it to:');
+  await shot(page, '10-portal-what-can-i-bring', '#check');
+  await shot(page, '12-portal-needs-board', '#board');
+
+  // The staff change log, hash-chained (ADR 0014).
+  const log = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await log.goto(`${E2E.xochimilco}/staff`);
+  await log.getByLabel('Shelter passcode').fill(E2E.passcode);
+  await log.getByRole('button', { name: 'Sign in' }).click();
+  await expect(log.locator('#audit-state')).toContainText('the chain is intact');
+  await shot(log, '11-staff-change-log', 'section[aria-labelledby="records-heading"]');
+  await log.close();
 });
