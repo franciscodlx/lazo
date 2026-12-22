@@ -64,6 +64,9 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
   `/api/llm/v1/status` for the operator; optional `LLM_FALLBACK_*` provider tried once.
 - **NANDA + MCP (ADR 0018):** `serveAgentFacts` on every site (`/agentfacts`); a place's `provider.did` is the did:key of its
   signing key. Places have a read-only MCP at `/mcp` (no write tools, same use cases); the desk has none on purpose.
+- **Open your place (ADR 0019):** `apps/desk/site/src/lib/new-place.ts` mirrors the Shelter Kit's limits (tested against
+  `ShelterConfigSchema`); the page sends nothing; `deploy/place.compose.yaml` runs one place. Every public page must fit a phone
+  (`e2e/phone-layout.spec.ts`).
 - `@lazo/llm-proxy` streams with `stream/promises.pipeline`, never `.pipe()` (a visitor who stops must not crash the server).
 - Ports: 7330 (desk), 7331–7333 (demo places), 7334 (portal), 7335–7339 (E2E stack: portal 7335, desk 7336, places 7337–7339).
 

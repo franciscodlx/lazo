@@ -84,6 +84,9 @@ All places and people in the demo are fictional.
   Muse also reads list photos (vision, strict JSON schema) and voice (speech recognition).
 - **Field-ready:** Spanish and English everywhere, speak-instead-of-typing, read-aloud with the
   browser's own voice, a staff PWA with an IndexedDB queue and idempotent registration.
+- **Anyone can open a place:** an "Open your place" page gives a shelter its configuration, a
+  passcode made in its browser, the commands to run it and what to send a desk; a guide walks a
+  civil-protection team through it ([OPEN-A-PLACE.md](OPEN-A-PLACE.md)).
 - **Discoverable beyond the browser:** every site publishes NANDA AgentFacts (a place's `did:key` is
   the key that signs its answers), and each place runs a read-only MCP server, so Claude or any MCP
   client can ask a shelter, with the same signed, privacy-preserving answers.

@@ -618,3 +618,43 @@ details summary {
   margin-top: 12px;
   font-weight: 600;
 }
+
+/* Open your place (ADR 0019) */
+pre.kit-code {
+  background: #1d1b19;
+  color: #f4efe7;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font:
+    0.85rem/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre;
+}
+pre.kit-code:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+a.button-like {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+}
+#kit h3 {
+  margin-top: 1.6rem;
+}
+
+/* Long keys and URLs wrap instead of pushing the page wider than a phone. */
+td code,
+td a {
+  overflow-wrap: anywhere;
+}
+table {
+  max-width: 100%;
+}

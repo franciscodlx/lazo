@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lazo · Open your place</title>
+    <meta
+      name="description"
+      content="A shelter, hospital or field post can run its own Lazo place: its list stays on its own server, families can find people there, and the person found decides."
+    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="open.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#place-form" data-es="Ir al formulario">Skip to the form</a>
+    <header class="site-header hero">
+      <div>
+        <p class="eyebrow" data-es="Lazo · para albergues, hospitales y puestos de socorro">
+          Lazo · for shelters, hospitals and field posts
+        </p>
+        <h1 data-es="Abre tu lugar en Lazo">Open your place on Lazo</h1>
+        <p
+          class="lead"
+          data-es="Tu lista de personas se queda en tu propio servidor. Las familias preguntan desde cualquier escritorio de Lazo, cada respuesta va firmada, y la persona encontrada decide si responde. Llena esto y te damos todo lo necesario para correrlo."
+        >
+          Your list of people stays on your own server. Families ask from any Lazo desk, every answer is
+          signed, and the person found decides whether to answer. Fill this in and we hand you everything you
+          need to run it.
+        </p>
+      </div>
+      <div class="header-side"><div data-lang-toggle></div></div>
+    </header>
+
+    <main>
+      <p
+        class="notice"
+        role="note"
+        data-es="Nada de lo que escribas aquí sale de este navegador: la configuración y el código de acceso se generan en tu dispositivo."
+      >
+        Nothing you type here leaves this browser: the configuration and the passcode are made on your device.
+      </p>
+
+      <section class="panel" aria-labelledby="form-heading">
+        <h2 id="form-heading" data-es="Tu lugar">Your place</h2>
+        <form id="place-form" novalidate>
+          <div class="grid">
+            <div class="field">
+              <label for="p-name" data-es="Nombre del lugar">Name of the place</label>
+              <input id="p-name" name="name" maxlength="80" required autocomplete="organization" />
+            </div>
+            <div class="field">
+              <label for="p-kind" data-es="Tipo">Kind</label>
+              <select id="p-kind" name="kind">
+                <option value="shelter" data-es="Albergue">Shelter</option>
+                <option value="hospital" data-es="Hospital">Hospital</option>
+                <option value="field_post" data-es="Puesto de socorro">Field post</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="p-locality" data-es="Zona (alcaldía, municipio, ciudad)"
+                >Area (borough, town, city)</label
+              >
+              <input id="p-locality" name="locality" maxlength="80" required />
+            </div>
+            <div class="field">
+              <label for="p-operator" data-es="Quién lo opera">Who runs it</label>
+              <input id="p-operator" name="operator" maxlength="120" required />
+            </div>
+            <div class="field">
+              <label for="p-origin" data-es="Dirección https donde lo publicarás">Its https address</label>
+              <input
+                id="p-origin"
+                name="origin"
+                type="url"
+                required
+                data-es-placeholder="https://albergue.ejemplo.org"
+                placeholder="https://shelter.example.org"
+              />
+            </div>
+            <div class="field">
+              <label for="p-theme" data-es="Color">Colour</label>
+              <input id="p-theme" name="theme" type="color" value="#7a2e1f" />
+            </div>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label for="p-address" data-es="Dirección pública">Public address</label>
+              <input id="p-address" name="address" maxlength="160" required />
+            </div>
+            <div class="field">
+              <label for="p-hours" data-es="Horario">Hours</label>
+              <input id="p-hours" name="hours" maxlength="160" />
+            </div>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label for="p-services" data-es="Servicios (uno por renglón)">Services (one per line)</label>
+              <textarea id="p-services" name="services" rows="4"></textarea>
+            </div>
+            <div class="field">
+              <label for="p-needs" data-es="Lo que necesitan hoy (uno por renglón)"
+                >What you need today (one per line)</label
+              >
+              <textarea id="p-needs" name="needs" rows="4"></textarea>
+            </div>
+            <div class="field">
+              <label for="p-dnb" data-es="Por favor no traer (uno por renglón)"
+                >Please do not bring (one per line)</label
+              >
+              <textarea id="p-dnb" name="doNotBring" rows="4"></textarea>
+            </div>
+          </div>
+          <div class="field">
+            <label for="p-desks" data-es="Escritorios de familias en los que confías (uno por renglón)"
+              >Family desks you trust (one per line)</label
+            >
+            <textarea id="p-desks" name="desks" rows="2">https://lazo.franciscodlx.dev</textarea>
+          </div>
+          <p id="form-errors" class="field-error" role="alert"></p>
+          <button type="submit" data-es="Preparar mi lugar">Prepare my place</button>
+        </form>
+      </section>
+
+      <section id="kit" class="panel" aria-labelledby="kit-heading" hidden>
+        <h2 id="kit-heading" tabindex="-1" data-es="Todo lo que necesitas">Everything you need</h2>
+        <div id="kit-body"></div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <a href="./" data-es="Volver al escritorio de Lazo">Back to the Lazo family desk</a> ·
+        <span data-es="Lazo es código abierto (Apache-2.0).">Lazo is open source (Apache-2.0).</span>
+      </p>
+    </footer>
+  </body>
+</html>

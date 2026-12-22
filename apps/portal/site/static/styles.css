@@ -649,3 +649,12 @@ ul.plain li + li {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Long keys and URLs wrap instead of pushing the page wider than a phone. */
+td code,
+td a {
+  overflow-wrap: anywhere;
+}
+table {
+  max-width: 100%;
+}

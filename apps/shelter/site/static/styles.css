@@ -233,3 +233,12 @@ body > dialog button { margin-right: 8px; }
 .audit-list code {
   font-size: 0.85em;
 }
+
+/* Long keys and URLs wrap instead of pushing the page wider than a phone. */
+td code,
+td a {
+  overflow-wrap: anywhere;
+}
+table {
+  max-width: 100%;
+}

@@ -33,6 +33,7 @@ for (const file of readdirSync(join(siteDir, 'static')))
 await build({
   entryPoints: {
     page: join(siteDir, 'src/page.ts'),
+    open: join(siteDir, 'src/open.ts'),
     site: join(siteDir, 'src/site.ts'),
     'site-actions': join(siteDir, 'src/site-actions.ts'),
     'bridge/bridge-actions': join(siteDir, 'src/bridge/bridge-actions.ts'),
