@@ -19,7 +19,7 @@ describe('family desk server', () => {
     const app = createDeskApp({
       siteDir: site(),
       placeOrigins: ['http://localhost:7331'],
-      directory: () => ({ protocol: 'lazo/1', name: 'T', pinnedAt: 'x', places: [] }),
+      directory: () => ({ protocol: 'lazo/1', name: 'T', pinnedAt: 'x', places: [], revoked: [] }),
     });
     const page = await request(app).get('/').expect(200);
     expect(page.headers['content-security-policy']).toContain(

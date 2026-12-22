@@ -1,7 +1,9 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { serveSite } from '@lazo/site-host';
+import type { AuditTrail } from '../../application/audit.ts';
 import type { CheckPerson } from '../../application/check-person.ts';
+import type { CloseEmergency } from '../../application/retention.ts';
 import type { ReadIntake, TranscribeVoice } from '../../application/intake.ts';
 import type {
   CorrectResident,
@@ -18,6 +20,7 @@ import type {
 } from '../../application/staff-queue.ts';
 import type { GetTracingStatus, LeaveTracingRequest } from '../../application/tracing.ts';
 import type { Resident } from '../../domain/resident.ts';
+import { auditStaff } from './audit-middleware.ts';
 import { personDto, queueItemDto, residentDto } from './dto.ts';
 import { RateLimiter } from './rate-limit.ts';
 import { AnswerSchema, FactsSchema, LeaveRequestSchema, ResidentInputSchema, toPerson } from './schemas.ts';
@@ -42,6 +45,8 @@ export interface ShelterUseCases {
   readonly transcribeVoice: TranscribeVoice;
   /** What intake can read here: which reader, and whether photos and voice are on. */
   readonly intakeCapabilities: { readonly reader: string; readonly photo: boolean; readonly voice: boolean };
+  readonly audit: AuditTrail;
+  readonly closeEmergency: CloseEmergency;
 }
 
 export interface AppOptions {
@@ -121,6 +126,10 @@ export function createApp(options: AppOptions): express.Express {
   app.get('/.well-known/lazo-shelter.json', cors, (_req, res) => {
     res.json(options.identity);
   });
+  // The audit chain's head, signed: anyone may keep copies to prove history was not rewritten.
+  app.get('/api/audit/head', cors, async (_req, res) => {
+    res.json(await uc.audit.signedHead());
+  });
   app.get('/api/info', cors, (_req, res) => {
     res.json(uc.shelterInfo.execute());
   });
@@ -181,6 +190,7 @@ export function createApp(options: AppOptions): express.Express {
   // --- Staff console --------------------------------------------------------------------------
   const staff = express.Router();
   staff.use(sameOrigin);
+  staff.use(auditStaff(uc.audit));
   staff.post('/session', (req, res) => {
     const body = req.body as { passcode?: unknown };
     const token = typeof body.passcode === 'string' ? sessions.signIn(body.passcode) : undefined;
@@ -188,6 +198,7 @@ export function createApp(options: AppOptions): express.Express {
       res.status(401).json({ error: sessions.enabled ? 'wrong_passcode' : 'staff_disabled' });
       return;
     }
+    res.locals['staffToken'] = token;
     res.cookie(SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: 'strict',
@@ -232,6 +243,7 @@ export function createApp(options: AppOptions): express.Express {
       res.status(400).json({ error: made.error });
       return;
     }
+    res.locals['auditSubject'] = made.value.resident.id;
     res
       .status(201)
       .json({ resident: residentDto(made.value.resident), lookingForThem: made.value.lookingForThem });
@@ -358,6 +370,23 @@ export function createApp(options: AppOptions): express.Express {
       return;
     }
     res.json(uc.shelterInfo.execute());
+  });
+  // Long-term trust (ADR 0014): the chain's state for staff, closing the emergency.
+  staff.get('/audit', (_req, res) => {
+    res.json(uc.audit.report(50));
+  });
+  staff.post('/emergency/close', (req, res) => {
+    const body = req.body as { confirm?: unknown };
+    if (body.confirm !== true) {
+      res.status(400).json({ error: 'confirm_required' });
+      return;
+    }
+    const closed = uc.closeEmergency.execute();
+    if (!closed.ok) {
+      res.status(409).json({ error: closed.error });
+      return;
+    }
+    res.json(closed.value);
   });
   app.use('/api/staff', staff);
   app.use('/api', (_req, res) => {

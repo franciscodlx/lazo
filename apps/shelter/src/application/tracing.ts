@@ -21,6 +21,7 @@ import type {
   CandidateRefs,
   Clock,
   IdGenerator,
+  LifecycleRepository,
   RandomSource,
   ShelterProfile,
   TracingRequestRepository,
@@ -34,7 +35,7 @@ export interface LeaveRequestInput {
   readonly seeker: Seeker;
 }
 
-export type LeaveRequestError = 'invalid_query' | 'query_too_vague' | RequestError;
+export type LeaveRequestError = 'invalid_query' | 'query_too_vague' | 'place_closed' | RequestError;
 
 export interface LeftRequest {
   readonly code: string;
@@ -55,9 +56,12 @@ export class LeaveTracingRequest {
     private readonly random: RandomSource,
     private readonly signer: AnswerSigner,
     private readonly clock: Clock,
+    /** Once staff close the emergency, the place takes no new requests (ADR 0014). */
+    private readonly lifecycle?: LifecycleRepository,
   ) {}
 
   async execute(input: LeaveRequestInput): Promise<Result<LeftRequest, LeaveRequestError>> {
+    if (this.lifecycle?.get().closedAt !== undefined) return fail('place_closed');
     const parsed = PersonQuerySchema.safeParse(input.query);
     if (!parsed.success) return fail('invalid_query');
     const sought = toDescriptor(parsed.data);

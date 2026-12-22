@@ -1,4 +1,4 @@
-import { PROTOCOL, type PublicKey } from '@lazo/protocol';
+import { PROTOCOL, type KeySuccession, type PublicKey } from '@lazo/protocol';
 import {
   definePublicFacts,
   type FactsError,
@@ -24,6 +24,8 @@ export interface ShelterInfo {
   readonly updatedAt: string;
   /** Said on every Lazo surface: impostors ask for money, shelters never do. */
   readonly safetyNotice: string;
+  /** Present once staff closed the emergency: when, and when everything is deleted (ADR 0014). */
+  readonly closing?: { readonly closedAt: string; readonly deleteAfter: string } | undefined;
 }
 
 export const SAFETY_NOTICE =
@@ -35,10 +37,12 @@ export class GetShelterInfo {
     private readonly shelter: ShelterProfile,
     private readonly facts: PublicFactsRepository,
     private readonly keyId: string,
+    private readonly closing: () => ShelterInfo['closing'] = () => undefined,
   ) {}
 
   execute(): ShelterInfo {
     const facts = this.facts.get();
+    const closing = this.closing();
     return {
       protocol: PROTOCOL,
       ...this.shelter,
@@ -50,6 +54,7 @@ export class GetShelterInfo {
       doNotBring: facts.doNotBring,
       updatedAt: facts.updatedAt.toISOString(),
       safetyNotice: SAFETY_NOTICE,
+      ...(closing === undefined ? {} : { closing }),
     };
   }
 }
@@ -69,6 +74,18 @@ export class UpdatePublicFacts {
 }
 
 /** The identity document published at /.well-known/lazo-shelter.json (ADR 0004). */
-export function shelterIdentity(shelter: ShelterProfile, keyId: string, publicKey: PublicKey) {
-  return { protocol: PROTOCOL, ...shelter, keyId, publicKey };
+export function shelterIdentity(
+  shelter: ShelterProfile,
+  keyId: string,
+  publicKey: PublicKey,
+  succession: readonly KeySuccession[] = [],
+) {
+  return {
+    protocol: PROTOCOL,
+    ...shelter,
+    keyId,
+    publicKey,
+    // Published only once the place has rotated (ADR 0014).
+    ...(succession.length > 0 ? { succession } : {}),
+  };
 }

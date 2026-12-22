@@ -84,6 +84,11 @@ All places and people in the demo are fictional.
   Muse also reads list photos (vision, strict JSON schema) and voice (speech recognition).
 - **Field-ready:** Spanish and English everywhere, speak-instead-of-typing, read-aloud with the
   browser's own voice, a staff PWA with an IndexedDB queue and idempotent registration.
+- **Trust that lasts an emergency:** keys rotate without re-pinning (the old key signs the new one;
+  the browser follows the chain) and a stolen key is revoked in the directory; lists expire (people who
+  left and finished requests after 90 days; everything 14 days after staff close the emergency); every
+  staff change is hash-chained, without names, with a signed head anyone can keep. A
+  [threat model](THREAT-MODEL.md) maps 15 threats to the tests that answer them.
 - **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 12 ADRs, ~190
   unit/integration tests, 26 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop and
   phone, a container smoke test that runs the Stage 1 check inside the production image, one

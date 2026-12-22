@@ -1,5 +1,7 @@
 import type { ShelterKind, SignedEnvelope } from '@lazo/protocol';
+import type { AuditRecord } from '../domain/audit.ts';
 import type { PublicFacts } from '../domain/public-facts.ts';
+import type { Lifecycle } from '../domain/retention.ts';
 import type { Resident } from '../domain/resident.ts';
 import type { TracingRequest } from '../domain/tracing-request.ts';
 
@@ -17,6 +19,8 @@ export interface ResidentRepository {
   get(id: string): Resident | undefined;
   byClientId(clientId: string): Resident | undefined;
   all(): Resident[];
+  /** Deletes these people, and the device ids that registered them (ADR 0014). */
+  remove(ids: readonly string[]): void;
 }
 
 export interface TracingRequestRepository {
@@ -25,6 +29,8 @@ export interface TracingRequestRepository {
   byCode(code: string): TracingRequest | undefined;
   /** Requests still waiting or being asked. */
   open(): TracingRequest[];
+  all(): TracingRequest[];
+  remove(ids: readonly string[]): void;
 }
 
 /**
@@ -34,11 +40,28 @@ export interface TracingRequestRepository {
 export interface CandidateRefs {
   issue(residentId: string, now: Date): string;
   resolve(ref: string, now: Date): string | undefined;
+  /** Drops every reference to these people (they were deleted). */
+  forget(residentIds: readonly string[]): void;
 }
 
 export interface PublicFactsRepository {
   get(): PublicFacts;
   save(facts: PublicFacts): void;
+}
+
+/** The staff audit log, append-only (ADR 0014). Hashing is the caller's job. */
+export interface AuditLog {
+  last(): AuditRecord | undefined;
+  /** Builds the next record from the last one and stores it, atomically (no two get one seq). */
+  extend(build: (last: AuditRecord | undefined) => AuditRecord): AuditRecord;
+  all(): AuditRecord[];
+  recent(limit: number): AuditRecord[];
+}
+
+/** Whether staff closed this emergency, and when (ADR 0014). */
+export interface LifecycleRepository {
+  get(): Lifecycle;
+  close(at: Date): void;
 }
 
 export interface Clock {

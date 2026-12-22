@@ -50,6 +50,10 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - **Portal (ADR 0013):** `apps/portal` is Ayuda CDMX, a site that is _not_ Lazo: it finds places through the desk's
   `/directory.json` and contacts only those approved in `apps/portal/sites/<name>.json`. Needs grouping is code
   (`site/src/lib/needs.ts`); it never searches for people. Places must not change for it.
+- **Long-term trust (ADR 0014, docs/THREAT-MODEL.md):** `checkAnswer` takes `KeyTrust` (revoked keys, published succession);
+  rotation = `rotate-key` (old key signs the new), stolen key = `revoke` in the desk's pinned directory, never rotation.
+  Every staff change goes through `auditStaff` into the hash chain (no names, tokens or addresses); audit writes never
+  throw out of a response. Retention: `purgeExpired` hourly; closing = `CloseEmergency` (no new requests, delete after grace).
 - `@lazo/llm-proxy` streams with `stream/promises.pipeline`, never `.pipe()` (a visitor who stops must not crash the server).
 - Ports: 7330 (desk), 7331–7333 (demo places), 7334 (portal), 7335–7339 (E2E stack: portal 7335, desk 7336, places 7337–7339).
 
@@ -62,4 +66,5 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - `pnpm --filter @lazo/shelter build:site --all` → `apps/shelter/dist/sites/<id>/` (templates in `apps/shelter/site/`;
   `LAZO_DESK_ORIGINS` = origins allowed to open `leave_request`'s window)
 - `STAFF_PASSCODE=… pnpm --filter @lazo/shelter seed --shelter <id> --url <url>` (fictional demo people)
+- `SHELTER=<id> pnpm --filter @lazo/shelter rotate-key` · `pnpm --filter @lazo/desk revoke --key <id> --reason "…"`
 - `pnpm --filter @lazo/match test:coverage` (and the same for `protocol`, `shelter`)

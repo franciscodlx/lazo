@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "pin": "tsx scripts/pin.ts",
     "build:site": "tsx scripts/build-site.ts",
-    "start": "tsx src/server.ts"
+    "start": "tsx src/server.ts",
+    "revoke": "tsx scripts/revoke.ts"
   },
   "dependencies": {
     "@lazo/llm-proxy": "workspace:*",

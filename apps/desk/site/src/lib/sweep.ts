@@ -6,7 +6,13 @@ import type {
   TracingState,
   TracingStatus,
 } from '@lazo/protocol';
-import { checkAnswer, explainReasons, type AnswerCheck, type PinnedPlace } from '@lazo/web-kit';
+import {
+  checkAnswer,
+  explainReasons,
+  type AnswerCheck,
+  type KeyTrust,
+  type PinnedPlace,
+} from '@lazo/web-kit';
 
 /**
  * Asks every chosen place at once, by code, not by the model (ADR 0005: the runtime allows four
@@ -33,6 +39,8 @@ export interface PlaceResult {
 export interface SweepOptions {
   readonly fetch?: typeof fetch;
   readonly timeoutMs?: number;
+  /** Revoked keys and published rotations (ADR 0014). */
+  readonly trust?: KeyTrust;
 }
 
 export async function sweep(
@@ -71,7 +79,7 @@ async function askPlace(
   } catch {
     return { kind: 'untrusted', check: 'bad_signature' };
   }
-  const check = await checkAnswer(place, envelope, query);
+  const check = await checkAnswer(place, envelope, query, options.trust);
   if (check !== 'ok') return { kind: 'untrusted', check };
   const result = envelope.payload.result;
   return {
@@ -139,7 +147,10 @@ export async function checkStatus(
   if (!response.ok) return { kind: 'unreachable' };
   try {
     const envelope = (await response.json()) as SignedEnvelope<TracingStatus>;
-    if ((await checkAnswer(place, envelope)) !== 'ok' || envelope.payload.code !== code)
+    if (
+      (await checkAnswer(place, envelope, undefined, options.trust)) !== 'ok' ||
+      envelope.payload.code !== code
+    )
       return { kind: 'untrusted' };
     return {
       kind: 'status',

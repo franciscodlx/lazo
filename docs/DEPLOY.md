@@ -45,3 +45,21 @@ volume creates a new key, and then the directory must be pinned again (`--repin`
 - A desk whose directory has a place without https.
 - Containers run as `node`, read-only root filesystem, no capabilities, `no-new-privileges`,
   ports bound to 127.0.0.1 only (the tunnel is the only way in).
+
+## Keys, revocation and closing (ADR 0014)
+
+On nitro-lab, from `~/lazo/repo` (compose file `deploy/compose.yaml`):
+
+```bash
+# Routine key change for one place: the old key signs the new one, desks follow it.
+docker compose -f deploy/compose.yaml run --rm -T albergue-norte node server/rotate-key.mjs
+docker compose -f deploy/compose.yaml restart albergue-norte
+
+# A key was lost or stolen: revoke it in the desk's directory, then pin the place's new key on purpose.
+docker compose -f deploy/compose.yaml run --rm -T desk node server/revoke.mjs \
+  --file /data/directory.pinned.json --key <keyId> --reason "Laptop stolen"
+pnpm deploy:homelab --repin     # from your machine, after the place has its new key
+```
+
+Closing an emergency is done by staff in each place's console (`/staff` → Change log and closing).
+Retention runs by itself: `RETENTION_DAYS` (90) and `CLOSE_GRACE_DAYS` (14) in the shared `.env`.

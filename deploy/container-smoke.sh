@@ -84,6 +84,12 @@ done
 result=$(curl -s -X POST http://127.0.0.1:7343/api/check -H 'content-type: application/json' -d '{"givenNames":"Ximena","firstSurname":"Báez","age":{"years":34}}')
 echo "$result" | grep -q '"status":"possible_match"' && ok "a seeded person is found by a misspelled search"
 
+echo "→ long-term trust (ADR 0014)"
+curl -s http://127.0.0.1:7343/api/audit/head | grep -q '"shelterId":"puesto-xochimilco"' && ok "signed change-log head published"
+"${COMPOSE[@]}" run --rm -T puesto-xochimilco node server/rotate-key.mjs </dev/null | sed 's/^/  /'
+"${COMPOSE[@]}" restart puesto-xochimilco >/dev/null
+for _ in $(seq 1 40); do curl -sf http://127.0.0.1:7343/healthz >/dev/null && break; sleep 1; done
+curl -s http://127.0.0.1:7343/.well-known/lazo-shelter.json | grep -q '"type":"lazo/key-succession"' && ok "key rotated in the container, succession published"
 echo "→ the judges' Stage 1 check on the containers"
 for port in 7341 7340 7344; do
   scripts/conformance.sh "http://localhost:$port/" --local-site --scripted-only >"$WORK/conf-$port.txt" 2>&1 || true

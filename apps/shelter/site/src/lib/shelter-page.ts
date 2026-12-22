@@ -127,6 +127,10 @@ export function refusal(error: unknown): Refusal {
   if (error instanceof ApiError) {
     if (error.status === 429) return { ok: false, reason: error.code };
     const reasons: Record<string, string> = {
+      place_closed: tr(
+        'This place has closed and takes no new requests. Try the other places on the Lazo desk.',
+        'Este lugar cerró y ya no recibe solicitudes. Prueba con los otros lugares en el escritorio de Lazo.',
+      ),
       query_too_vague: tr(
         'Please give at least one full given name and one full surname, not initials.',
         'Escribe al menos un nombre y un apellido completos, no iniciales.',

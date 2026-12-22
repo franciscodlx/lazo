@@ -227,6 +227,97 @@ async function refresh(): Promise<void> {
   }
   renderQueue(queue);
   renderResidents(residents);
+  await renderRecords();
+}
+
+// --- Change log and closing (ADR 0014) --------------------------------------------------------
+interface AuditReportDto {
+  readonly length: number;
+  readonly intact: boolean;
+  readonly brokenAt?: number;
+  readonly recent: readonly { seq: number; at: string; action: string; subject?: string; actor?: string }[];
+}
+
+const ACTIONS: Record<string, [string, string]> = {
+  'staff.signed_in': ['Staff signed in', 'Entró alguien del personal'],
+  'staff.sign_in_failed': ['Wrong passcode', 'Código de acceso equivocado'],
+  'staff.signed_out': ['Staff signed out', 'Salió alguien del personal'],
+  'resident.registered': ['Person registered', 'Persona registrada'],
+  'resident.corrected': ['Person corrected', 'Persona corregida'],
+  'resident.presence_changed': ['Presence changed', 'Cambió su presencia'],
+  'request.asked': ['Person asked about a request', 'Se le preguntó a la persona'],
+  'request.answered': ['Person’s answer recorded', 'Se anotó la respuesta de la persona'],
+  'request.closed': ['Request closed', 'Solicitud cerrada'],
+  'facts.updated': ['Public information updated', 'Información pública actualizada'],
+  'intake.read': ['A list was read', 'Se leyó una lista'],
+  'emergency.closed': ['Emergency closed', 'Emergencia cerrada'],
+  'data.purged': ['Old records deleted', 'Se borraron registros viejos'],
+  'key.rotated': ['Signing key replaced', 'Se cambió la llave de firma'],
+};
+
+async function renderRecords(): Promise<void> {
+  let report: AuditReportDto;
+  let info: ShelterInfo;
+  try {
+    [report, info] = await Promise.all([
+      call<AuditReportDto>('GET', '/api/staff/audit'),
+      call<ShelterInfo>('GET', '/api/info'),
+    ]);
+  } catch {
+    return;
+  }
+  const state = byId('audit-state');
+  state.className = report.intact ? '' : 'notice warning';
+  state.textContent = report.intact
+    ? tr(
+        `${report.length} changes recorded; the chain is intact.`,
+        `${report.length} cambios anotados; la cadena está intacta.`,
+      )
+    : tr(
+        `The change log was altered at entry ${report.brokenAt ?? '?'}. Tell the coordinator.`,
+        `El registro de cambios fue alterado en la anotación ${report.brokenAt ?? '?'}. Avisa a la coordinación.`,
+      );
+  byId('audit-recent').replaceChildren(
+    ...report.recent.map((r) => {
+      const [en, es] = ACTIONS[r.action] ?? [r.action, r.action];
+      const when = new Date(r.at).toLocaleString(tr('en', 'es-MX'));
+      return el(
+        'li',
+        { value: String(r.seq) },
+        `${when} · ${tr(en, es)}`,
+        r.actor ? ` · ` : '',
+        r.actor ? el('code', {}, r.actor) : '',
+      );
+    }),
+  );
+  const closed = info.closing !== undefined;
+  byId('close-start').hidden = closed;
+  byId('closing-state').textContent = closed
+    ? tr(
+        `Closed. No new requests; the list is deleted on ${new Date(info.closing?.deleteAfter ?? '').toLocaleDateString()}.`,
+        `Cerrado. Sin solicitudes nuevas; la lista se borra el ${new Date(info.closing?.deleteAfter ?? '').toLocaleDateString('es-MX')}.`,
+      )
+    : tr('Open: taking requests.', 'Abierto: recibe solicitudes.');
+}
+
+function wireClosing(): void {
+  const confirmBox = byId('close-confirm');
+  byId('close-start').addEventListener('click', () => {
+    confirmBox.hidden = false;
+    byId('close-no').focus();
+  });
+  byId('close-no').addEventListener('click', () => {
+    confirmBox.hidden = true;
+    byId('close-start').focus();
+  });
+  byId('close-yes').addEventListener('click', () => {
+    confirmBox.hidden = true;
+    void post(
+      '/api/staff/emergency/close',
+      { confirm: true },
+      tr('This emergency is closed.', 'Esta emergencia quedó cerrada.'),
+    );
+  });
 }
 
 function renderQueue(queue: QueueDto[]): void {
@@ -514,6 +605,7 @@ document.addEventListener('lazo:lang', () => {
 });
 wireSignIn();
 wireRegister();
+wireClosing();
 let polling: ReturnType<typeof setInterval> | undefined;
 void signedIn().then(async (on) => {
   showConsole(on);

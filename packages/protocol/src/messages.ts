@@ -129,6 +129,41 @@ export const ShelterIdentitySchema = z
     operator: name(120),
     keyId: z.string().min(8).max(64),
     publicKey: PublicKeySchema,
+    /** Signed key rotations, oldest first: each signed by the key it replaces (ADR 0014). */
+    succession: z
+      .array(z.lazy(() => KeySuccessionSchema))
+      .max(20)
+      .optional(),
   })
   .strict();
 export type ShelterIdentity = z.infer<typeof ShelterIdentitySchema>;
+
+/** "My key `fromKeyId` is replaced by `toPublicKey`", signed by the old key (ADR 0014). */
+export const KeySuccessionSchema = z
+  .object({
+    payload: z
+      .object({
+        type: z.literal('lazo/key-succession'),
+        shelterId: z.string().regex(/^[a-z0-9-]{3,40}$/),
+        fromKeyId: z.string().min(8).max(64),
+        toKeyId: z.string().min(8).max(64),
+        toPublicKey: PublicKeySchema,
+        at: z.iso.datetime(),
+      })
+      .strict(),
+    keyId: z.string().min(8).max(64),
+    signature: z.string().min(40).max(200),
+  })
+  .strict();
+export type KeySuccession = z.infer<typeof KeySuccessionSchema>;
+
+/** A key a directory no longer trusts, whatever signed it (ADR 0014). */
+export const RevokedKeySchema = z
+  .object({
+    keyId: z.string().min(8).max(64),
+    placeId: z.string().min(1).max(40),
+    reason: z.string().min(1).max(200),
+    at: z.iso.datetime(),
+  })
+  .strict();
+export type RevokedKey = z.infer<typeof RevokedKeySchema>;

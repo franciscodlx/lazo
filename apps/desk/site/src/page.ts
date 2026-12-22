@@ -13,8 +13,12 @@ const kindLabel = (kind: PinnedPlace['kind']) =>
     field_post: tr('Field post', 'Puesto de socorro'),
   })[kind];
 
-const untrusted = (check: 'wrong_key' | 'bad_signature' | 'wrong_place' | 'wrong_question') =>
+const untrusted = (check: 'wrong_key' | 'bad_signature' | 'revoked' | 'wrong_place' | 'wrong_question') =>
   ({
+    revoked: tr(
+      'is signed with a key the directory revoked',
+      'está firmada con una llave que el directorio revocó',
+    ),
     wrong_key: tr('is not signed by this place', 'no está firmada por este lugar'),
     bad_signature: tr('has a broken signature', 'tiene una firma rota'),
     wrong_place: tr('is signed for another place', 'está firmada para otro lugar'),

@@ -57,6 +57,17 @@ async function renderFacts(): Promise<void> {
         )
       : tr('As first published by this place.', 'Tal como lo publicó este lugar.');
   byId('key-id').textContent = info.keyId;
+  // Closed emergency (ADR 0014): say it first, with the date the list is deleted.
+  const closing = byId('closing-notice');
+  closing.hidden = info.closing === undefined;
+  if (info.closing !== undefined) {
+    const closedOn = new Date(info.closing.closedAt).toLocaleDateString(tr('en', 'es-MX'));
+    const deletedOn = new Date(info.closing.deleteAfter).toLocaleDateString(tr('en', 'es-MX'));
+    closing.textContent = tr(
+      `This place closed on ${closedOn} and takes no new requests. Its list of people will be deleted on ${deletedOn}. Requests already left can still be checked by code until then.`,
+      `Este lugar cerró el ${closedOn} y ya no recibe solicitudes. Su lista de personas se borrará el ${deletedOn}. Hasta entonces, las solicitudes que ya se dejaron se pueden consultar con su código.`,
+    );
+  }
 }
 
 function personFromForm(form: HTMLFormElement): PersonArgs {

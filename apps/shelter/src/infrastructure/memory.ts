@@ -1,10 +1,14 @@
 import type {
+  AuditLog,
   CandidateRefs,
+  LifecycleRepository,
   PublicFactsRepository,
   ResidentRepository,
   TracingRequestRepository,
 } from '../application/ports.ts';
+import type { AuditRecord } from '../domain/audit.ts';
 import type { PublicFacts } from '../domain/public-facts.ts';
+import type { Lifecycle } from '../domain/retention.ts';
 import type { Resident } from '../domain/resident.ts';
 import { isOpen, type TracingRequest } from '../domain/tracing-request.ts';
 
@@ -26,6 +30,10 @@ export class MemoryResidents implements ResidentRepository {
   all(): Resident[] {
     return [...this.byId.values()];
   }
+
+  remove(ids: readonly string[]): void {
+    for (const id of ids) this.byId.delete(id);
+  }
 }
 
 export class MemoryTracingRequests implements TracingRequestRepository {
@@ -45,6 +53,14 @@ export class MemoryTracingRequests implements TracingRequestRepository {
 
   open(): TracingRequest[] {
     return [...this.byId.values()].filter(isOpen);
+  }
+
+  all(): TracingRequest[] {
+    return [...this.byId.values()];
+  }
+
+  remove(ids: readonly string[]): void {
+    for (const id of ids) this.byId.delete(id);
   }
 }
 
@@ -69,6 +85,11 @@ export class MemoryCandidateRefs implements CandidateRefs {
     return entry.residentId;
   }
 
+  forget(residentIds: readonly string[]): void {
+    const gone = new Set(residentIds);
+    for (const [ref, entry] of this.refs) if (gone.has(entry.residentId)) this.refs.delete(ref);
+  }
+
   private forgetExpired(now: Date): void {
     for (const [ref, entry] of this.refs) if (entry.expiresAt <= now.getTime()) this.refs.delete(ref);
   }
@@ -83,5 +104,39 @@ export class MemoryPublicFacts implements PublicFactsRepository {
 
   save(facts: PublicFacts): void {
     this.facts = facts;
+  }
+}
+
+export class MemoryAuditLog implements AuditLog {
+  private readonly records: AuditRecord[] = [];
+
+  last(): AuditRecord | undefined {
+    return this.records.at(-1);
+  }
+
+  extend(build: (last: AuditRecord | undefined) => AuditRecord): AuditRecord {
+    const record = build(this.records.at(-1));
+    this.records.push(record);
+    return record;
+  }
+
+  all(): AuditRecord[] {
+    return [...this.records];
+  }
+
+  recent(limit: number): AuditRecord[] {
+    return this.records.slice(-limit).reverse();
+  }
+}
+
+export class MemoryLifecycle implements LifecycleRepository {
+  private closedAt: Date | undefined;
+
+  get(): Lifecycle {
+    return { closedAt: this.closedAt };
+  }
+
+  close(at: Date): void {
+    this.closedAt ??= at;
   }
 }

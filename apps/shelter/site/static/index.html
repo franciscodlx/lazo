@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{NAME}} · Lazo</title>
-    <meta name="description" content="{{NAME}}: ask whether someone you are looking for may be here, leave a request for them, and see what this place needs. Part of Lazo, family tracing on the open agentic web." />
+    <meta
+      name="description"
+      content="{{NAME}}: ask whether someone you are looking for may be here, leave a request for them, and see what this place needs. Part of Lazo, family tracing on the open agentic web."
+    />
     <meta name="theme-color" content="{{THEME}}" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
@@ -15,7 +18,9 @@
     <a class="skip" href="#search" data-es="Ir a la búsqueda">Skip to the search</a>
     <header class="site-header">
       <div>
-        <p class="eyebrow"><span id="shelter-kind">{{KIND}}</span> · <span id="shelter-locality">{{LOCALITY}}</span></p>
+        <p class="eyebrow">
+          <span id="shelter-kind">{{KIND}}</span> · <span id="shelter-locality">{{LOCALITY}}</span>
+        </p>
         <h1 id="shelter-name">{{NAME}}</h1>
         <p class="muted" id="shelter-operator">{{OPERATOR}}</p>
       </div>
@@ -26,24 +31,33 @@
     </header>
 
     <main>
+      <p class="notice warning" id="closing-notice" role="status" hidden></p>
       <p class="notice warning" id="safety-notice" role="note">
         Shelters never ask for money, bank details or gift cards to find or release anyone.
       </p>
 
       <section id="search" class="panel" aria-labelledby="search-heading">
         <h2 id="search-heading" data-es="¿Buscas a alguien?">Looking for someone?</h2>
-        <p data-es="Describe a la persona. Nunca mostramos nuestra lista: solo te decimos si vale la pena dejar una solicitud, y la persona decide si te responde.">
+        <p
+          data-es="Describe a la persona. Nunca mostramos nuestra lista: solo te decimos si vale la pena dejar una solicitud, y la persona decide si te responde."
+        >
           Describe the person. We never show our list: we only tell you whether it is worth leaving a request,
           and the person decides whether to answer you.
         </p>
         <form id="search-form" novalidate>
           <div class="grid">
             <div class="field">
-              <label for="s-given"><span data-es="Nombre(s)">Given name(s)</span> <span class="req" data-es="(obligatorio)">(required)</span></label>
+              <label for="s-given"
+                ><span data-es="Nombre(s)">Given name(s)</span>
+                <span class="req" data-es="(obligatorio)">(required)</span></label
+              >
               <input id="s-given" name="givenNames" autocomplete="off" required maxlength="60" />
             </div>
             <div class="field">
-              <label for="s-first"><span data-es="Primer apellido">First surname</span> <span class="req" data-es="(obligatorio)">(required)</span></label>
+              <label for="s-first"
+                ><span data-es="Primer apellido">First surname</span>
+                <span class="req" data-es="(obligatorio)">(required)</span></label
+              >
               <input id="s-first" name="firstSurname" autocomplete="off" required maxlength="40" />
             </div>
             <div class="field">
@@ -108,14 +122,21 @@
       </section>
 
       <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading"><span data-es="Pregunta al asistente de">Ask the assistant of</span> {{NAME}}</h2>
-        <p data-es="Te dice cómo es este lugar, busca a la persona y deja una solicitud. Cualquier otro sitio agéntico también puede preguntarle. Escríbele en tu idioma.">
+        <h2 id="assistant-heading">
+          <span data-es="Pregunta al asistente de">Ask the assistant of</span> {{NAME}}
+        </h2>
+        <p
+          data-es="Te dice cómo es este lugar, busca a la persona y deja una solicitud. Cualquier otro sitio agéntico también puede preguntarle. Escríbele en tu idioma."
+        >
           It can tell you about this place, check for the person you are looking for, and leave a request. Any
           other agentic website can ask it too. Write in your own language.
         </p>
-        <p class="assistant-note" data-es="Tus mensajes y los datos que lee esta página van al proveedor de IA de la configuración de abajo. Confirmas una solicitud en el formulario de este lugar antes de enviarla; tus datos de contacto nunca van a la IA.">
-          Your messages and the facts this page reads go to the AI provider in the settings below. You confirm a
-          request in this place's own form before it is sent; your contact details never go to the AI.
+        <p
+          class="assistant-note"
+          data-es="Tus mensajes y los datos que lee esta página van al proveedor de IA de la configuración de abajo. Confirmas una solicitud en el formulario de este lugar antes de enviarla; tus datos de contacto nunca van a la IA."
+        >
+          Your messages and the facts this page reads go to the AI provider in the settings below. You confirm
+          a request in this place's own form before it is sent; your contact details never go to the AI.
         </p>
         <div class="voice-tools" data-voice-tools></div>
         <p id="assistant-status" role="status">
@@ -135,11 +156,18 @@
 
     <footer class="site-footer">
       <p>
-        <span data-es="Las respuestas de este lugar van firmadas con la llave">Answers from this place are signed with key</span>
-        <code id="key-id">…</code> (<a href=".well-known/lazo-shelter.json" data-es="llave pública">public key</a>).
-        <span data-es="Su red de agentes:">Its agent network:</span> <a href="agent-manifest.json">agent-manifest.json</a>.
+        <span data-es="Las respuestas de este lugar van firmadas con la llave"
+          >Answers from this place are signed with key</span
+        >
+        <code id="key-id">…</code> (<a href=".well-known/lazo-shelter.json" data-es="llave pública"
+          >public key</a
+        >). <span data-es="Su red de agentes:">Its agent network:</span>
+        <a href="agent-manifest.json">agent-manifest.json</a>.
       </p>
-      <p><a href="staff" data-es="Acceso del personal">Staff sign-in</a> · <span data-es="Lazo es código abierto (Apache-2.0).">Lazo is open source (Apache-2.0).</span></p>
+      <p>
+        <a href="staff" data-es="Acceso del personal">Staff sign-in</a> ·
+        <span data-es="Lazo es código abierto (Apache-2.0).">Lazo is open source (Apache-2.0).</span>
+      </p>
     </footer>
   </body>
 </html>

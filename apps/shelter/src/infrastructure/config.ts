@@ -1,3 +1,4 @@
+import { DEFAULT_RETENTION, type RetentionPolicy } from '../domain/retention.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { ShelterKindSchema } from '@lazo/protocol';
@@ -51,4 +52,16 @@ export function productionProblems(env: NodeJS.ProcessEnv): string[] {
     if (!origin.trim().startsWith('https://')) problems.push(`desk origin ${origin.trim()} must use https`);
   }
   return problems;
+}
+
+/** RETENTION_DAYS (people who left, finished requests) and CLOSE_GRACE_DAYS (after closing). ADR 0014. */
+export function retentionPolicy(env: NodeJS.ProcessEnv): RetentionPolicy {
+  const days = (name: string, fallback: number, min: number, max: number) => {
+    const value = Number(env[name] ?? fallback);
+    return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+  };
+  return {
+    keepDays: days('RETENTION_DAYS', DEFAULT_RETENTION.keepDays, 1, 365),
+    graceDays: days('CLOSE_GRACE_DAYS', DEFAULT_RETENTION.graceDays, 1, 90),
+  };
 }

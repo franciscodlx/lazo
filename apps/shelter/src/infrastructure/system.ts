@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { sign, toBase64Url, type KeyPair, type SignedEnvelope } from '@lazo/protocol';
 import type { AnswerSigner, Clock, IdGenerator, RandomSource } from '../application/ports.ts';
 
@@ -18,3 +18,6 @@ export class Ed25519Signer implements AnswerSigner {
     return sign(this.keys, payload);
   }
 }
+
+/** SHA-256, base64url: the audit chain's hash (ADR 0014). */
+export const sha256 = (text: string): string => createHash('sha256').update(text).digest('base64url');

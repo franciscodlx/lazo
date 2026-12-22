@@ -1,8 +1,12 @@
 import type { KeyPair } from '@lazo/protocol';
+import { AuditTrail } from '../application/audit.ts';
+import { CloseEmergency, PurgeExpired, closingOf } from '../application/retention.ts';
 import { CheckPerson } from '../application/check-person.ts';
 import { ReadIntake, TranscribeVoice, type IntakeReader, type SpeechToText } from '../application/intake.ts';
 import type {
+  AuditLog,
   CandidateRefs,
+  LifecycleRepository,
   Clock,
   IdGenerator,
   PublicFactsRepository,
@@ -25,7 +29,9 @@ import {
   RecordResidentAnswer,
 } from '../application/staff-queue.ts';
 import { GetTracingStatus, LeaveTracingRequest } from '../application/tracing.ts';
-import { Ed25519Signer } from '../infrastructure/system.ts';
+import { DEFAULT_RETENTION, type RetentionPolicy } from '../domain/retention.ts';
+import { MemoryAuditLog, MemoryLifecycle } from '../infrastructure/memory.ts';
+import { Ed25519Signer, sha256 } from '../infrastructure/system.ts';
 
 export interface Infrastructure {
   readonly residents: ResidentRepository;
@@ -39,18 +45,25 @@ export interface Infrastructure {
   /** Muse when the shelter has a key; the rules reader (typed lists only) otherwise. */
   readonly intake: IntakeReader;
   readonly speech?: SpeechToText | undefined;
+  /** ADR 0014. In memory when not given (tests, the demo); SQLite in the server. */
+  readonly audit?: AuditLog;
+  readonly lifecycle?: LifecycleRepository;
+  readonly retention?: RetentionPolicy;
 }
 
 /** Wires every use case of one shelter. The only place that knows the concrete adapters. */
 export function shelterContainer(shelter: ShelterProfile, infra: Infrastructure) {
   const signer = new Ed25519Signer(infra.keys);
   const { residents, requests, refs, ids, random, clock, facts } = infra;
+  const lifecycle = infra.lifecycle ?? new MemoryLifecycle();
+  const retention = infra.retention ?? DEFAULT_RETENTION;
+  const audit = new AuditTrail(infra.audit ?? new MemoryAuditLog(), clock, sha256, signer, shelter.id);
   return {
     shelter,
     // Public: families and other agentic sites.
-    shelterInfo: new GetShelterInfo(shelter, facts, infra.keys.keyId),
+    shelterInfo: new GetShelterInfo(shelter, facts, infra.keys.keyId, () => closingOf(lifecycle, retention)),
     checkPerson: new CheckPerson(shelter, residents, refs, signer, clock),
-    leaveRequest: new LeaveTracingRequest(shelter, requests, refs, ids, random, signer, clock),
+    leaveRequest: new LeaveTracingRequest(shelter, requests, refs, ids, random, signer, clock, lifecycle),
     tracingStatus: new GetTracingStatus(shelter, requests, signer),
     // Staff only.
     registerResident: new RegisterResident(residents, requests, ids, clock),
@@ -64,6 +77,10 @@ export function shelterContainer(shelter: ShelterProfile, infra: Infrastructure)
     closeRequest: new CloseTracingRequest(requests, clock),
     readIntake: new ReadIntake(infra.intake, infra.speech, residents, requests),
     transcribeVoice: new TranscribeVoice(infra.speech),
+    // Long-term trust (ADR 0014).
+    audit,
+    closeEmergency: new CloseEmergency(lifecycle, retention, clock),
+    purgeExpired: new PurgeExpired(residents, requests, refs, lifecycle, retention, clock, audit),
     intakeCapabilities: {
       reader: infra.intake.name,
       photo: infra.intake.readsImages,

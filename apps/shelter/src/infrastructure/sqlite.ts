@@ -1,12 +1,16 @@
 import Database from 'better-sqlite3';
 import type { PersonDescriptor } from '@lazo/match';
 import type {
+  AuditLog,
   CandidateRefs,
+  LifecycleRepository,
   PublicFactsRepository,
   ResidentRepository,
   TracingRequestRepository,
 } from '../application/ports.ts';
+import type { AuditAction, AuditRecord } from '../domain/audit.ts';
 import type { PublicFacts } from '../domain/public-facts.ts';
+import type { Lifecycle } from '../domain/retention.ts';
 import type { Findability, Presence, Resident } from '../domain/resident.ts';
 import type { RequestState, TracingRequest } from '../domain/tracing-request.ts';
 import { REF_TTL_MS } from './memory.ts';
@@ -54,6 +58,19 @@ export function openDatabase(file: string): Database.Database {
     CREATE TABLE IF NOT EXISTS public_facts (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       facts TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS audit_log (
+      seq INTEGER PRIMARY KEY,
+      at TEXT NOT NULL,
+      action TEXT NOT NULL,
+      subject TEXT,
+      actor TEXT,
+      prev TEXT NOT NULL,
+      hash TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS lifecycle (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      closed_at TEXT
     );
   `);
   return db;
@@ -108,6 +125,17 @@ export class SqliteResidents implements ResidentRepository {
 
   all(): Resident[] {
     return (this.db.prepare('SELECT * FROM residents').all() as ResidentRow[]).map(toResident);
+  }
+
+  remove(ids: readonly string[]): void {
+    const person = this.db.prepare('DELETE FROM residents WHERE id = ?');
+    const device = this.db.prepare('DELETE FROM resident_client_ids WHERE resident_id = ?');
+    this.db.transaction(() => {
+      for (const id of ids) {
+        person.run(id);
+        device.run(id);
+      }
+    })();
   }
 }
 
@@ -178,6 +206,17 @@ export class SqliteTracingRequests implements TracingRequestRepository {
     return rows.map(toRequest);
   }
 
+  all(): TracingRequest[] {
+    return (this.db.prepare('SELECT * FROM tracing_requests').all() as RequestRow[]).map(toRequest);
+  }
+
+  remove(ids: readonly string[]): void {
+    const drop = this.db.prepare('DELETE FROM tracing_requests WHERE id = ?');
+    this.db.transaction(() => {
+      for (const id of ids) drop.run(id);
+    })();
+  }
+
   private one(sql: string, value: string): TracingRequest | undefined {
     const row = this.db.prepare(sql).get(value) as RequestRow | undefined;
     return row === undefined ? undefined : toRequest(row);
@@ -221,8 +260,12 @@ export class SqliteCandidateRefs implements CandidateRefs {
       .get(ref, now.getTime()) as { resident_id: string } | undefined;
     return row?.resident_id;
   }
-}
 
+  forget(residentIds: readonly string[]): void {
+    const drop = this.db.prepare('DELETE FROM candidate_refs WHERE resident_id = ?');
+    for (const id of residentIds) drop.run(id);
+  }
+}
 export class SqlitePublicFacts implements PublicFactsRepository {
   constructor(
     private readonly db: Database.Database,
@@ -243,5 +286,80 @@ export class SqlitePublicFacts implements PublicFactsRepository {
         'INSERT INTO public_facts (id, facts) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET facts = excluded.facts',
       )
       .run(JSON.stringify({ ...facts, updatedAt: facts.updatedAt.toISOString() }));
+  }
+}
+
+interface AuditRow {
+  seq: number;
+  at: string;
+  action: string;
+  subject: string | null;
+  actor: string | null;
+  prev: string;
+  hash: string;
+}
+
+const toAudit = (row: AuditRow): AuditRecord => ({
+  seq: row.seq,
+  at: row.at,
+  action: row.action as AuditAction,
+  subject: row.subject ?? undefined,
+  actor: row.actor ?? undefined,
+  prev: row.prev,
+  hash: row.hash,
+});
+
+/** Append-only by use: this class offers no update or delete (ADR 0014). */
+export class SqliteAuditLog implements AuditLog {
+  constructor(private readonly db: Database.Database) {}
+
+  last(): AuditRecord | undefined {
+    const row = this.db.prepare('SELECT * FROM audit_log ORDER BY seq DESC LIMIT 1').get() as
+      AuditRow | undefined;
+    return row === undefined ? undefined : toAudit(row);
+  }
+
+  extend(build: (last: AuditRecord | undefined) => AuditRecord): AuditRecord {
+    const insert = this.db.prepare(
+      'INSERT INTO audit_log (seq, at, action, subject, actor, prev, hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    );
+    // IMMEDIATE: the write lock is taken before reading the last entry, so another process (the
+    // key rotation command) cannot append between the read and the insert.
+    return this.db
+      .transaction(() => {
+        const r = build(this.last());
+        insert.run(r.seq, r.at, r.action, r.subject ?? null, r.actor ?? null, r.prev, r.hash);
+        return r;
+      })
+      .immediate();
+  }
+
+  all(): AuditRecord[] {
+    return (this.db.prepare('SELECT * FROM audit_log ORDER BY seq').all() as AuditRow[]).map(toAudit);
+  }
+
+  recent(limit: number): AuditRecord[] {
+    return (
+      this.db.prepare('SELECT * FROM audit_log ORDER BY seq DESC LIMIT ?').all(limit) as AuditRow[]
+    ).map(toAudit);
+  }
+}
+
+export class SqliteLifecycle implements LifecycleRepository {
+  constructor(private readonly db: Database.Database) {}
+
+  get(): Lifecycle {
+    const row = this.db.prepare('SELECT closed_at FROM lifecycle WHERE id = 1').get() as
+      { closed_at: string | null } | undefined;
+    const closedAt = row?.closed_at;
+    return { closedAt: closedAt === undefined || closedAt === null ? undefined : new Date(closedAt) };
+  }
+
+  close(at: Date): void {
+    this.db
+      .prepare(
+        'INSERT INTO lifecycle (id, closed_at) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET closed_at = COALESCE(closed_at, excluded.closed_at)',
+      )
+      .run(at.toISOString());
   }
 }

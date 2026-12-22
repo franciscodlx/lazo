@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ShelterIdentitySchema, type ShelterIdentity } from '@lazo/protocol';
+import { RevokedKeySchema, ShelterIdentitySchema, type ShelterIdentity } from '@lazo/protocol';
 
 /**
  * A directory is the desk's trust anchor (ADR 0004): which places it asks, and the key each one's
@@ -45,6 +45,8 @@ export const PinnedDirectorySchema = z
     name: z.string(),
     pinnedAt: z.string(),
     places: z.array(PinnedPlaceSchema),
+    /** Keys this directory no longer trusts (ADR 0014): `pnpm revoke`. */
+    revoked: z.array(RevokedKeySchema).default([]),
   })
   .strict();
 export type PinnedDirectory = z.infer<typeof PinnedDirectorySchema>;
@@ -85,7 +87,37 @@ export function pinDirectory(
   for (const id of ids.filter((id, i) => ids.indexOf(id) !== i))
     problems.push({ origin: id, problem: 'duplicate place id' });
   return {
-    directory: { protocol: 'lazo/1', name: source.name, pinnedAt: now.toISOString(), places },
+    directory: { protocol: 'lazo/1', name: source.name, pinnedAt: now.toISOString(), places, revoked: [] },
     problems,
+  };
+}
+
+/**
+ * Revokes a key in a pinned directory (ADR 0014). Pure. The key must be one a place uses now or
+ * used before: an unknown key id is a typo, not a revocation.
+ */
+export function revokeKey(
+  input: unknown,
+  keyId: string,
+  reason: string,
+  now: Date,
+  known: (placeId: string) => readonly string[] = () => [],
+): { ok: true; directory: PinnedDirectory; placeName: string } | { ok: false; problem: string } {
+  const parsed = PinnedDirectorySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, problem: 'not a pinned directory' };
+  const directory = parsed.data;
+  const place = directory.places.find((p) => p.keyId === keyId || known(p.id).includes(keyId));
+  if (place === undefined) return { ok: false, problem: `no place uses or used key ${keyId}` };
+  if (directory.revoked.some((r) => r.keyId === keyId)) return { ok: false, problem: 'already revoked' };
+  const text = reason.trim();
+  if (text.length === 0 || text.length > 200)
+    return { ok: false, problem: 'give a reason (1–200 characters)' };
+  return {
+    ok: true,
+    placeName: place.name,
+    directory: {
+      ...directory,
+      revoked: [...directory.revoked, { keyId, placeId: place.id, reason: text, at: now.toISOString() }],
+    },
   };
 }

@@ -2,7 +2,9 @@ import type { PersonQuery } from '@lazo/protocol';
 import {
   describeSought,
   isRequestLeftMessage,
+  publishedSuccession,
   searchFragment,
+  type KeyTrust,
   type PinnedPlace,
   type Refusal,
 } from '@lazo/web-kit';
@@ -48,6 +50,13 @@ export class Desk {
     return this.directoryPromise;
   }
 
+  /** Revoked keys from the directory, and each place's published rotations (ADR 0014). */
+  private readonly succession = publishedSuccession();
+  private async trust(): Promise<KeyTrust> {
+    const { revoked = [] } = await this.directory();
+    return { revoked: new Set(revoked.map((r) => r.keyId)), succession: this.succession };
+  }
+
   onChange(listener: Listener): void {
     this.listeners.add(listener);
   }
@@ -58,7 +67,7 @@ export class Desk {
     const chosen = await askToContact(places, query);
     if (chosen === undefined)
       return { ok: false, reason: 'The visitor chose not to ask any place. Nothing was sent.' };
-    const results = await sweep(query, chosen);
+    const results = await sweep(query, chosen, { trust: await this.trust() });
     this.lastSearch = { query, results, summary: summarize(results) };
     this.emit();
     return this.lastSearch;
@@ -90,12 +99,13 @@ export class Desk {
   /** Checks every saved request at the place that holds it. Sends only the code. */
   async refreshStatuses(): Promise<RequestView[]> {
     const views = await this.views();
+    const trust = await this.trust();
     await Promise.all(
       views.map(async (view) => {
         if (view.place === undefined) return;
         this.statuses.set(
           `${view.request.shelterId}/${view.request.code}`,
-          await checkStatus(view.place, view.request.code),
+          await checkStatus(view.place, view.request.code, { trust }),
         );
       }),
     );

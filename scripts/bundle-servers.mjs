@@ -11,6 +11,8 @@ await build({
     portal: 'apps/portal/src/server.ts',
     pin: 'apps/desk/scripts/pin.ts',
     seed: 'apps/shelter/scripts/seed.ts',
+    'rotate-key': 'apps/shelter/scripts/rotate-key.ts',
+    revoke: 'apps/desk/scripts/revoke.ts',
   },
   outdir: out,
   outExtension: { '.js': '.mjs' },

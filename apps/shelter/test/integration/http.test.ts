@@ -9,11 +9,13 @@ import {
   type TracingStatus,
 } from '@lazo/protocol';
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { shelterIdentity } from '../../src/application/shelter-info.ts';
 import {
   openDatabase,
+  SqliteAuditLog,
   SqliteCandidateRefs,
+  SqliteLifecycle,
   SqlitePublicFacts,
   SqliteResidents,
   SqliteTracingRequests,
@@ -61,6 +63,8 @@ async function setup(limits?: { check: number; status: number; requests: number 
     clock: systemClock,
     keys,
     intake: new RulesIntakeReader(),
+    audit: new SqliteAuditLog(db),
+    lifecycle: new SqliteLifecycle(db),
   });
   const app = createApp({
     useCases: container,
@@ -69,7 +73,7 @@ async function setup(limits?: { check: number; status: number; requests: number 
     siteDir,
     limits,
   });
-  return { app, keys, db };
+  return { app, keys, db, container };
 }
 
 async function staffAgent(app: Awaited<ReturnType<typeof setup>>['app']) {
@@ -433,5 +437,191 @@ describe('SQLite persistence', () => {
     expect(facts.updatedAt).toEqual(now);
     expect(new SqliteTracingRequests(db).get('nope')).toBeUndefined();
     db.close();
+  });
+});
+
+describe('long-term trust (ADR 0014)', () => {
+  it('chains every staff change, without names, and publishes the signed head', async () => {
+    const ctx = await setup();
+    await request(ctx.app).post('/api/staff/session').send({ passcode: 'wrong-passcode' }).expect(401);
+    const staff = await staffAgent(ctx.app);
+    const made = await staff
+      .post('/api/staff/residents')
+      .send({ givenNames: 'Lupe', firstSurname: 'Hernández', findability: 'ask_first' })
+      .expect(201);
+    const id = (made.body as { resident: { id: string } }).resident.id;
+    await staff.post(`/api/staff/residents/${id}/presence`).send({ presence: 'left' }).expect(200);
+    await staff.get('/api/staff/residents').expect(200);
+
+    const report = (await staff.get('/api/staff/audit').expect(200)).body as {
+      length: number;
+      intact: boolean;
+      head: string;
+      recent: { action: string; subject?: string; actor?: string }[];
+    };
+    expect(report.intact).toBe(true);
+    expect(report.recent.map((r) => r.action)).toEqual([
+      'resident.presence_changed',
+      'resident.registered',
+      'staff.signed_in',
+      'staff.sign_in_failed',
+    ]);
+    expect(report.recent[0]?.subject).toBe(id);
+    expect(report.recent[0]?.actor).toMatch(/^s-/);
+    expect(report.recent[3]?.actor).toMatch(/^ip-/);
+    expect(JSON.stringify(report)).not.toContain('Lupe');
+
+    const head = (await request(ctx.app).get('/api/audit/head').expect(200)).body as SignedEnvelope<{
+      seq: number;
+      head: string;
+    }>;
+    expect(head.payload).toMatchObject({ seq: report.length, head: report.head });
+    expect((await verify(ctx.keys.publicKey, head)).ok).toBe(true);
+
+    // Someone with the database file rewrites history: the chain says where.
+    ctx.db.prepare("UPDATE audit_log SET subject = 'x' WHERE seq = 2").run();
+    expect((await staff.get('/api/staff/audit').expect(200)).body).toMatchObject({
+      intact: false,
+      brokenAt: 2,
+    });
+  });
+
+  it('closing the emergency stops new requests, is said in public, and needs a confirmation', async () => {
+    const ctx = await setup();
+    const staff = await staffAgent(ctx.app);
+    await staff.post('/api/staff/emergency/close').send({}).expect(400);
+    const closed = (await staff.post('/api/staff/emergency/close').send({ confirm: true }).expect(200))
+      .body as {
+      closedAt: string;
+      deleteAfter: string;
+    };
+    expect(Date.parse(closed.deleteAfter) - Date.parse(closed.closedAt)).toBe(14 * 86_400_000);
+    await staff.post('/api/staff/emergency/close').send({ confirm: true }).expect(409);
+    expect((await request(ctx.app).get('/api/info').expect(200)).body).toMatchObject({ closing: closed });
+    expect(
+      (
+        await request(ctx.app)
+          .post('/api/requests')
+          .send({ query: SEARCH, seeker: { contact: '555 0101' } })
+          .expect(400)
+      ).body,
+    ).toEqual({ error: 'place_closed' });
+    const actions = (
+      (await staff.get('/api/staff/audit').expect(200)).body as { recent: { action: string }[] }
+    ).recent.map((r) => r.action);
+    expect(actions[0]).toBe('emergency.closed');
+  });
+
+  it('deletes people who left and finished requests after the keep period, in SQLite', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lazo-retention-'));
+    const db = openDatabase(join(dir, 'shelter.db'));
+    const old = new Date('2026-01-01T00:00:00Z');
+    const residents = new SqliteResidents(db);
+    residents.save({
+      id: 'gone',
+      person: { givenNames: 'A' },
+      findability: 'open',
+      presence: 'left',
+      registeredAt: old,
+      updatedAt: old,
+      clientId: 'device-1',
+    });
+    residents.save({
+      id: 'here',
+      person: { givenNames: 'B' },
+      findability: 'open',
+      presence: 'present',
+      registeredAt: old,
+      updatedAt: old,
+    });
+    const refs = new SqliteCandidateRefs(db, () => 'ref-gone');
+    refs.issue('gone', new Date());
+    const requests = new SqliteTracingRequests(db);
+    requests.save({
+      id: 'q1',
+      code: 'LZ-1',
+      sought: { givenNames: 'A' },
+      seeker: { contact: '1', relationship: '', message: '' },
+      state: 'closed',
+      ruledOut: [],
+      createdAt: old,
+      updatedAt: old,
+    });
+    const audit = new SqliteAuditLog(db);
+    const container = shelterContainer(SHELTER, {
+      residents,
+      requests,
+      refs,
+      facts: new SqlitePublicFacts(db, {
+        address: '',
+        hours: '',
+        services: [],
+        needs: [],
+        doNotBring: [],
+        updatedAt: old,
+      }),
+      ids: uuidIds,
+      random: cryptoRandom,
+      clock: systemClock,
+      keys: ctxKeys,
+      intake: new RulesIntakeReader(),
+      audit,
+      lifecycle: new SqliteLifecycle(db),
+    });
+    expect(container.purgeExpired.execute()).toEqual({ residents: 1, requests: 1, everything: false });
+    expect(residents.all().map((r) => r.id)).toEqual(['here']);
+    expect(residents.byClientId('device-1')).toBeUndefined();
+    expect(refs.resolve('ref-gone', new Date())).toBeUndefined();
+    expect(requests.all()).toEqual([]);
+    expect(audit.last()).toMatchObject({
+      action: 'data.purged',
+      subject: '1 people, 1 requests',
+      actor: 'retention',
+    });
+    expect(container.purgeExpired.execute()).toEqual({ residents: 0, requests: 0, everything: false });
+  });
+});
+
+const ctxKeys = await generateKeyPair();
+
+describe('audit log robustness', () => {
+  it('two writers on one database (server and rotation command) keep one intact chain', async () => {
+    const { AuditTrail } = await import('../../src/application/audit.ts');
+    const { verifyChain } = await import('../../src/domain/audit.ts');
+    const { Ed25519Signer, sha256 } = await import('../../src/infrastructure/system.ts');
+    const file = join(mkdtempSync(join(tmpdir(), 'lazo-audit-')), 'shelter.db');
+    const signer = new Ed25519Signer(ctxKeys);
+    const a = new AuditTrail(new SqliteAuditLog(openDatabase(file)), systemClock, sha256, signer, 'x');
+    const b = new AuditTrail(new SqliteAuditLog(openDatabase(file)), systemClock, sha256, signer, 'x');
+    for (let i = 0; i < 10; i++) {
+      a.record({ action: 'facts.updated' });
+      b.record({ action: 'key.rotated', actor: 'operator' });
+    }
+    const all = new SqliteAuditLog(openDatabase(file)).all();
+    expect(all).toHaveLength(20);
+    expect(verifyChain(all, sha256)).toMatchObject({ intact: true, length: 20 });
+  });
+
+  it('a failed audit write does not take the server down or change the answer', async () => {
+    const { auditStaff } = await import('../../src/presentation/http/audit-middleware.ts');
+    const express = (await import('express')).default;
+    const app = express();
+    const broken = {
+      record: () => {
+        throw new Error('disk full');
+      },
+    } as unknown as Parameters<typeof auditStaff>[0];
+    app.use('/api/staff', auditStaff(broken));
+    app.put('/api/staff/facts', (_req, res) => {
+      res.json({ ok: true });
+    });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect((await request(app).put('/api/staff/facts').expect(200)).body).toEqual({ ok: true });
+      await request(app).put('/api/staff/facts').expect(200);
+      expect(logged).toHaveBeenCalledTimes(2);
+    } finally {
+      logged.mockRestore();
+    }
   });
 });

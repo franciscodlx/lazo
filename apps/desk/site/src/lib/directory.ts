@@ -1,9 +1,12 @@
+import type { RevokedKey } from '@lazo/protocol';
 import type { PinnedPlace } from '@lazo/web-kit';
 
 export interface Directory {
   readonly name: string;
   readonly pinnedAt: string;
   readonly places: readonly PinnedPlace[];
+  /** Keys the directory revoked (ADR 0014); older directories have none. */
+  readonly revoked?: readonly RevokedKey[];
 }
 
 /** The pinned directory this desk publishes at ./directory.json (see apps/desk/src/directory.ts). */

@@ -7,11 +7,13 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { llmRouter, voiceRouter } from '@lazo/llm-proxy';
 import { shelterIdentity } from '../application/shelter-info.ts';
-import { loadShelterConfig, productionProblems } from '../infrastructure/config.ts';
-import { loadOrCreateKeys } from '../infrastructure/keys.ts';
+import { loadShelterConfig, productionProblems, retentionPolicy } from '../infrastructure/config.ts';
+import { loadOrCreateKeys, loadSuccession } from '../infrastructure/keys.ts';
 import {
   openDatabase,
+  SqliteAuditLog,
   SqliteCandidateRefs,
+  SqliteLifecycle,
   SqlitePublicFacts,
   SqliteResidents,
   SqliteTracingRequests,
@@ -73,12 +75,24 @@ const container = shelterContainer(profile, {
   keys,
   intake: muse === undefined ? new RulesIntakeReader() : new MuseIntakeReader(muse),
   speech: muse === undefined ? undefined : new MuseSpeechToText(muse),
+  audit: new SqliteAuditLog(db),
+  lifecycle: new SqliteLifecycle(db),
+  retention: retentionPolicy(process.env),
 });
+
+// Retention (ADR 0014): at start, then every hour.
+const purge = () => {
+  const purged = container.purgeExpired.execute();
+  if (purged.residents + purged.requests > 0)
+    console.log(`Retention: deleted ${purged.residents} people and ${purged.requests} requests`);
+};
+purge();
+setInterval(purge, 60 * 60_000).unref();
 
 const sessions = new StaffSessions(process.env['STAFF_PASSCODE']);
 const app = createApp({
   useCases: container,
-  identity: shelterIdentity(profile, keys.keyId, keys.publicKey),
+  identity: shelterIdentity(profile, keys.keyId, keys.publicKey, loadSuccession(dataDir)),
   sessions,
   siteDir,
   trustProxy: process.env['TRUST_PROXY'] === '1',

@@ -47,16 +47,30 @@
           <p id="intake-ai-note" class="muted"></p>
           <div class="intake-sources">
             <div id="intake-photo-box" hidden>
-              <input id="intake-photo" class="visually-hidden" type="file" accept="image/*" capture="environment" />
-              <label class="button-like" for="intake-photo" data-es="Foto de una lista en papel">Photo of a paper list</label>
+              <input
+                id="intake-photo"
+                class="visually-hidden"
+                type="file"
+                accept="image/*"
+                capture="environment"
+              />
+              <label class="button-like" for="intake-photo" data-es="Foto de una lista en papel"
+                >Photo of a paper list</label
+              >
             </div>
             <div id="intake-voice-box" hidden>
               <button id="intake-record" type="button" aria-pressed="false">Record a voice note</button>
             </div>
           </div>
           <form id="intake-text-form" novalidate>
-            <label for="intake-text" data-es="O escribe o pega la lista (una persona por renglón)">Or type or paste the list (one person per line)</label>
-            <textarea id="intake-text" rows="4" placeholder="Lupe Hernandes, ~68, F, San Juan de Aragón"></textarea>
+            <label for="intake-text" data-es="O escribe o pega la lista (una persona por renglón)"
+              >Or type or paste the list (one person per line)</label
+            >
+            <textarea
+              id="intake-text"
+              rows="4"
+              placeholder="Lupe Hernandes, ~68, F, San Juan de Aragón"
+            ></textarea>
             <button type="submit" class="secondary" data-es="Leer la lista">Read the list</button>
           </form>
           <p id="intake-status" role="status" aria-live="polite"></p>
@@ -68,7 +82,12 @@
           <form id="register-form" novalidate>
             <div class="grid">
               <div class="field">
-                <label for="r-given"><span data-es="Nombre(s)">Given name(s)</span> <span class="req" data-es="(obligatorio; «Mujer desconocida» sirve)">(required; "Unknown woman" is fine)</span></label>
+                <label for="r-given"
+                  ><span data-es="Nombre(s)">Given name(s)</span>
+                  <span class="req" data-es="(obligatorio; «Mujer desconocida» sirve)"
+                    >(required; "Unknown woman" is fine)</span
+                  ></label
+                >
                 <input id="r-given" name="givenNames" required maxlength="60" autocomplete="off" />
               </div>
               <div class="field">
@@ -97,40 +116,125 @@
               </div>
             </div>
             <fieldset>
-              <legend data-es="Pregúntale: ¿podemos decirle a las familias que estás aquí?">Ask them: may families find out you are here?</legend>
-              <label><input type="radio" name="findability" value="ask_first" checked /> <span data-es="Pregúntenme primero (predeterminado)">Ask me first (default)</span></label>
-              <label><input type="radio" name="findability" value="open" /> <span data-es="Sí, una búsqueda que coincida puede saberlo">Yes, a matching search may be told</span></label>
-              <label><input type="radio" name="findability" value="hidden" /> <span data-es="No, no le digan a nadie ni me pasen mensajes">No, do not tell anyone or relay messages</span></label>
-              <p class="help" data-es="Los niños siempre son «pregúntenme primero», se elija lo que se elija.">Children are always "ask me first", whatever is chosen.</p>
+              <legend data-es="Pregúntale: ¿podemos decirle a las familias que estás aquí?">
+                Ask them: may families find out you are here?
+              </legend>
+              <label
+                ><input type="radio" name="findability" value="ask_first" checked />
+                <span data-es="Pregúntenme primero (predeterminado)">Ask me first (default)</span></label
+              >
+              <label
+                ><input type="radio" name="findability" value="open" />
+                <span data-es="Sí, una búsqueda que coincida puede saberlo"
+                  >Yes, a matching search may be told</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="findability" value="hidden" />
+                <span data-es="No, no le digan a nadie ni me pasen mensajes"
+                  >No, do not tell anyone or relay messages</span
+                ></label
+              >
+              <p
+                class="help"
+                data-es="Los niños siempre son «pregúntenme primero», se elija lo que se elija."
+              >
+                Children are always "ask me first", whatever is chosen.
+              </p>
             </fieldset>
             <button type="submit" data-es="Registrar">Register</button>
           </form>
         </section>
 
         <section class="panel" aria-labelledby="queue-heading">
-          <h3 id="queue-heading"><span data-es="Solicitudes en espera">Requests waiting</span> (<span id="queue-count">0</span>)</h3>
+          <h3 id="queue-heading">
+            <span data-es="Solicitudes en espera">Requests waiting</span> (<span id="queue-count">0</span>)
+          </h3>
           <div id="queue"></div>
         </section>
 
         <section class="panel" aria-labelledby="residents-heading">
-          <h3 id="residents-heading"><span data-es="Personas registradas">People registered</span> (<span id="resident-count">0</span>)</h3>
+          <h3 id="residents-heading">
+            <span data-es="Personas registradas">People registered</span> (<span id="resident-count">0</span>)
+          </h3>
           <table>
             <thead>
-              <tr><th scope="col" data-es="Persona">Person</th><th scope="col" data-es="Su decisión">Their choice</th><th scope="col" data-es="Presencia">Presence</th></tr>
+              <tr>
+                <th scope="col" data-es="Persona">Person</th>
+                <th scope="col" data-es="Su decisión">Their choice</th>
+                <th scope="col" data-es="Presencia">Presence</th>
+              </tr>
             </thead>
             <tbody id="residents"></tbody>
           </table>
         </section>
 
+        <section class="panel" aria-labelledby="records-heading">
+          <h3 id="records-heading" data-es="Registro de cambios y cierre">Change log and closing</h3>
+          <p
+            class="muted"
+            data-es="Cada cambio del personal queda anotado en orden, sin nombres, y cada anotación lleva la huella de la anterior: si alguien reescribe el historial, se nota."
+          >
+            Every staff change is written down in order, without names, and each entry carries the fingerprint
+            of the one before: if anyone rewrites history, it shows.
+          </p>
+          <p id="audit-state" role="status"></p>
+          <ol
+            id="audit-recent"
+            class="audit-list"
+            reversed
+            tabindex="0"
+            aria-labelledby="records-heading"
+          ></ol>
+          <h4 data-es="Cerrar esta emergencia">Close this emergency</h4>
+          <p
+            data-es="Cuando todas las personas se hayan ido o hayan sido trasladadas: el lugar deja de recibir solicitudes y borra toda su lista después de un periodo de gracia, para que las familias lean sus últimas respuestas."
+          >
+            When everyone has left or been transferred: the place stops taking requests and deletes its whole
+            list after a grace period, so families can read their last answers.
+          </p>
+          <p id="closing-state" role="status"></p>
+          <button id="close-start" type="button" class="secondary" data-es="Cerrar esta emergencia…">
+            Close this emergency…
+          </button>
+          <div id="close-confirm" class="notice warning" hidden>
+            <p data-es="Esto no se puede deshacer. ¿Cerrar y programar el borrado de la lista?">
+              This cannot be undone. Close and schedule the list for deletion?
+            </p>
+            <button id="close-yes" type="button" data-es="Sí, cerrar y borrar después">
+              Yes, close and delete later
+            </button>
+            <button id="close-no" type="button" class="secondary" data-es="No, seguir abiertos">
+              No, stay open
+            </button>
+          </div>
+        </section>
+
         <section class="panel" aria-labelledby="facts-edit-heading">
           <h3 id="facts-edit-heading" data-es="Información pública">Public information</h3>
           <form id="facts-form" novalidate>
-            <div class="field"><label for="f-address" data-es="Dirección">Address</label><input id="f-address" name="address" maxlength="160" /></div>
-            <div class="field"><label for="f-hours" data-es="Horario">Hours</label><input id="f-hours" name="hours" maxlength="160" /></div>
+            <div class="field">
+              <label for="f-address" data-es="Dirección">Address</label
+              ><input id="f-address" name="address" maxlength="160" />
+            </div>
+            <div class="field">
+              <label for="f-hours" data-es="Horario">Hours</label
+              ><input id="f-hours" name="hours" maxlength="160" />
+            </div>
             <div class="columns">
-              <div class="field"><label for="f-services" data-es="Servicios (uno por renglón)">Services (one per line)</label><textarea id="f-services" name="services" rows="5"></textarea></div>
-              <div class="field"><label for="f-needs" data-es="Necesitamos (uno por renglón)">We need (one per line)</label><textarea id="f-needs" name="needs" rows="5"></textarea></div>
-              <div class="field"><label for="f-dnb" data-es="Por favor no traigan (uno por renglón)">Please do not bring (one per line)</label><textarea id="f-dnb" name="doNotBring" rows="5"></textarea></div>
+              <div class="field">
+                <label for="f-services" data-es="Servicios (uno por renglón)">Services (one per line)</label
+                ><textarea id="f-services" name="services" rows="5"></textarea>
+              </div>
+              <div class="field">
+                <label for="f-needs" data-es="Necesitamos (uno por renglón)">We need (one per line)</label
+                ><textarea id="f-needs" name="needs" rows="5"></textarea>
+              </div>
+              <div class="field">
+                <label for="f-dnb" data-es="Por favor no traigan (uno por renglón)"
+                  >Please do not bring (one per line)</label
+                ><textarea id="f-dnb" name="doNotBring" rows="5"></textarea>
+              </div>
             </div>
             <button type="submit" data-es="Guardar información pública">Save public information</button>
           </form>
