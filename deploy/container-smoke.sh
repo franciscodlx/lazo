@@ -98,6 +98,14 @@ curl -sf http://127.0.0.1:7341/agentfacts | grep -q '"did":"did:key:z6Mk' && ok 
 mcp=$(curl -s -X POST http://127.0.0.1:7341/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}')
 echo "$mcp" | grep -q '"serverInfo"' && ok "read-only MCP answers on the place"
+
+echo "→ families without data (ADR 0020)"
+lite_headers=$(curl -s -D - -o /tmp/lazo-lite.html http://127.0.0.1:7341/c)
+echo "$lite_headers" | grep -qi "content-security-policy: default-src 'none'" || fail "/c has no strict CSP"
+[ "$(wc -c </tmp/lazo-lite.html)" -lt 10000 ] || fail "/c is 10 KB or more"
+grep -qi '<script' /tmp/lazo-lite.html && fail "/c has a script"
+curl -s http://127.0.0.1:7341/api/channels | grep -q '"sms":null' || fail "texts should be off by default"
+ok "light page under 10 KB with no script; texts off by default"
 echo "→ the judges' Stage 1 check on the containers"
 for port in 7341 7340 7344; do
   scripts/conformance.sh "http://localhost:$port/" --local-site --scripted-only >"$WORK/conf-$port.txt" 2>&1 || true

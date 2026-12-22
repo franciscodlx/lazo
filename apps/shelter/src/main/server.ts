@@ -21,8 +21,16 @@ import {
   SqliteLifecycle,
   SqlitePublicFacts,
   SqliteResidents,
+  SqliteSmsOutbox,
   SqliteTracingRequests,
 } from '../infrastructure/sqlite.ts';
+import {
+  SimulatedSms,
+  smsProblems,
+  smsSettings,
+  TwilioSms,
+  validTwilioSignature,
+} from '../infrastructure/sms.ts';
 import { MuseIntakeReader, MuseSpeechToText } from '../infrastructure/muse-intake.ts';
 import { RulesIntakeReader } from '../infrastructure/rules-intake.ts';
 import { cryptoRandom, randomToken, systemClock, uuidIds } from '../infrastructure/system.ts';
@@ -39,9 +47,10 @@ const siteDir = resolve(process.env['SITE_DIR'] ?? join(appRoot, 'dist/sites', s
 const production = process.env['NODE_ENV'] === 'production';
 const sheltersDir = resolve(process.env['SHELTERS_DIR'] ?? join(appRoot, 'shelters'));
 
-const problems = productionProblems(process.env);
+const sms = smsSettings(process.env);
+const problems = [...productionProblems(process.env), ...smsProblems(sms, production)];
 if (problems.length > 0) {
-  console.error(`Refusing to start in production:\n- ${problems.join('\n- ')}`);
+  console.error(`Refusing to start:\n- ${problems.join('\n- ')}`);
   process.exit(1);
 }
 
@@ -71,6 +80,9 @@ const muse =
     : undefined;
 
 const retention = retentionPolicy(process.env);
+// Families without data (ADR 0020): texts only when this place turned a provider on.
+const simulator = sms.provider === 'simulator' ? new SimulatedSms() : undefined;
+const sender = sms.provider === 'twilio' ? new TwilioSms(sms) : simulator;
 const container = shelterContainer(profile, {
   residents: new SqliteResidents(db),
   requests: new SqliteTracingRequests(db),
@@ -85,7 +97,24 @@ const container = shelterContainer(profile, {
   audit: new SqliteAuditLog(db),
   lifecycle: new SqliteLifecycle(db),
   retention,
+  sms:
+    sender === undefined || sms.provider === 'off'
+      ? undefined
+      : { sender, outbox: new SqliteSmsOutbox(db), defaultCountry: sms.defaultCountry },
 });
+
+// The SMS outbox drains every 15 s; a provider outage only delays texts (retries, then gives up).
+const deliver = container.deliverTexts;
+if (deliver !== undefined) {
+  setInterval(
+    () => {
+      void deliver.run().then((done) => {
+        if (done.failed > 0) console.error(`SMS: gave up on ${done.failed} text(s) after retries`);
+      });
+    },
+    Number(process.env['SMS_DELIVER_EVERY_MS'] ?? 15_000),
+  ).unref();
+}
 
 // Retention (ADR 0014): at start, then every hour.
 const purge = () => {
@@ -106,6 +135,20 @@ const app = createApp({
   trustProxy: process.env['TRUST_PROXY'] === '1',
   limits: requestLimits(process.env),
   secureCookies: production,
+  placeName: config.name,
+  sms:
+    sms.provider === 'off'
+      ? undefined
+      : {
+          number: sms.from,
+          answer: container.answerText,
+          simulator,
+          authentic: (req, params) => {
+            if (sms.provider === 'simulator') return true;
+            const url = sms.webhookUrl ?? `${req.protocol}://${req.get('host') ?? ''}${req.originalUrl}`;
+            return validTwilioSignature(sms.authToken, url, params, req.get('x-twilio-signature'));
+          },
+        },
   voice: voiceRouter({
     upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',
     apiKey: process.env['MUSE_API_KEY'],

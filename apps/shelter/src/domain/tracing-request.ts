@@ -1,6 +1,7 @@
 import type { PersonDescriptor } from '@lazo/match';
 import type { TracingState } from '@lazo/protocol';
 import { fail, ok, type Result } from './result.ts';
+import { phoneFrom } from './sms.ts';
 
 /**
  * A family's request to be put in touch with someone, kept by the shelter.
@@ -21,6 +22,10 @@ export interface Seeker {
   readonly relationship: string;
   /** A short message for the person, read to them by staff. */
   readonly message: string;
+  /** The family asked to be told by text message when there is news (ADR 0020). */
+  readonly notifyBySms?: boolean | undefined;
+  /** The language they used, for those texts. */
+  readonly lang?: 'en' | 'es' | undefined;
 }
 
 export interface TracingRequest {
@@ -46,6 +51,7 @@ export type RequestError =
   | 'contact_too_long'
   | 'relationship_too_long'
   | 'message_too_long'
+  | 'sms_needs_phone'
   | 'reply_required'
   | 'reply_too_long'
   | 'not_waiting'
@@ -67,11 +73,14 @@ export function openRequest(input: NewRequest): Result<TracingRequest, RequestEr
     contact: input.seeker.contact.trim(),
     relationship: input.seeker.relationship.trim(),
     message: input.seeker.message.trim(),
+    notifyBySms: input.seeker.notifyBySms === true ? true : undefined,
+    lang: input.seeker.lang,
   };
   if (seeker.contact.length === 0) return fail('contact_required');
   if (seeker.contact.length > LIMITS.contact) return fail('contact_too_long');
   if (seeker.relationship.length > LIMITS.relationship) return fail('relationship_too_long');
   if (seeker.message.length > LIMITS.message) return fail('message_too_long');
+  if (seeker.notifyBySms === true && phoneFrom(seeker.contact) === undefined) return fail('sms_needs_phone');
   return ok({
     id: input.id,
     code: input.code,

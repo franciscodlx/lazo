@@ -135,6 +135,10 @@ export function refusal(error: unknown): Refusal {
         'Please give at least one full given name and one full surname, not initials.',
         'Escribe al menos un nombre y un apellido completos, no iniciales.',
       ),
+      sms_needs_phone: tr(
+        'To get texts, write a phone number with its area code in "How can they reach you?".',
+        'Para recibir SMS, escribe un teléfono con lada en «¿Cómo te pueden localizar?».',
+      ),
       contact_required: tr(
         'Please say how the person can reach you.',
         'Di cómo te puede localizar la persona.',

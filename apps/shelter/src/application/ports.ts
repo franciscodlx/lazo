@@ -80,3 +80,31 @@ export interface RandomSource {
 export interface AnswerSigner {
   sign<T>(payload: T): Promise<SignedEnvelope<T>>;
 }
+
+/** Sends one text message (ADR 0020): Twilio in production, a simulator in development. */
+export interface SmsSender {
+  readonly name: string;
+  send(to: string, body: string): Promise<void>;
+}
+
+/** A text waiting to go out. Deleted once sent or given up: phone numbers are not kept. */
+export interface OutgoingSms {
+  readonly id: string;
+  /** The request it is about: an opaque id, for the audit log. */
+  readonly requestId: string;
+  readonly to: string;
+  readonly body: string;
+  readonly attempts: number;
+  readonly nextAt: Date;
+}
+
+export interface SmsOutbox {
+  add(message: OutgoingSms): void;
+  due(now: Date, limit: number): OutgoingSms[];
+  /** Sent or given up: the row, with its number, is deleted. */
+  remove(id: string): void;
+  retry(id: string, attempts: number, nextAt: Date): void;
+  /** Drops what is queued for these requests (retention deletes them). */
+  forget(requestIds: readonly string[]): void;
+  size(): number;
+}

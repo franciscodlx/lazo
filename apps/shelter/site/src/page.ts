@@ -3,6 +3,7 @@
  * request form and the status check call the same `App.page` methods the agent's actions use.
  */
 import { askForContact } from './lib/contact-form.ts';
+import { channels, noDataNote } from './lib/no-data.ts';
 import {
   byId,
   compact,
@@ -161,7 +162,8 @@ async function leaveRequestFromPage(
   result: HTMLElement,
 ): Promise<void> {
   const info = await App.page.info();
-  const seeker = await askForContact(info.name, query);
+  const found = await channels();
+  const seeker = await askForContact(info.name, query, found?.sms);
   if (seeker === undefined) return;
   const left = await App.page.leaveRequest(query, App.page.refFor(query), seeker);
   if ('ok' in left) {
@@ -189,6 +191,7 @@ async function leaveRequestFromPage(
         'El personal buscará a la persona y le preguntará. Ella decide si te responde.',
       ),
     ),
+    noDataNote(found),
   );
   code.focus();
 }

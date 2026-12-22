@@ -1,6 +1,6 @@
 import type { PersonQuery } from '@lazo/protocol';
 import type { Seeker } from './api.ts';
-import { describeSought, el, tr } from '@lazo/web-kit';
+import { describeSought, el, lang, tr } from '@lazo/web-kit';
 
 export { describeSought };
 
@@ -13,6 +13,8 @@ export interface ContactFormOptions {
   /** Host of the agentic site that asked, when the form opens in the bridge window. */
   readonly caller?: string | undefined;
   readonly confirmLabel: string;
+  /** The place's SMS number, when it sends texts (ADR 0020): offers "tell me by text". */
+  readonly smsNumber?: string | null | undefined;
   readonly declineLabel: string;
   onSubmit(seeker: Seeker): void;
   onCancel(): void;
@@ -49,6 +51,34 @@ export function contactForm(options: ContactFormOptions): HTMLFormElement {
     maxlength: String(LIMITS.message),
     'aria-describedby': 'contact-message-help',
   });
+
+  const notify = el('input', {
+    id: 'contact-sms',
+    name: 'notifyBySms',
+    type: 'checkbox',
+    'aria-describedby': 'contact-sms-help',
+  });
+  const smsChoice =
+    options.smsNumber === undefined || options.smsNumber === null
+      ? null
+      : el(
+          'div',
+          { class: 'field checkbox' },
+          notify,
+          el(
+            'label',
+            { for: 'contact-sms' },
+            tr('Text me when there is news', 'Avísenme por SMS cuando haya novedades'),
+          ),
+          el(
+            'p',
+            { id: 'contact-sms-help', class: 'help' },
+            tr(
+              `For a phone with no data plan. The text says only that there is news; reply with your code to ${options.smsNumber} to read it.`,
+              `Para un teléfono sin datos. El SMS solo dice que hay novedades; responde con tu código al ${options.smsNumber} para leerlas.`,
+            ),
+          ),
+        );
 
   const confirm = el('button', { type: 'submit' }, options.confirmLabel);
   const decline = el('button', { type: 'button', class: 'secondary' }, options.declineLabel);
@@ -102,6 +132,7 @@ export function contactForm(options: ContactFormOptions): HTMLFormElement {
           ),
         ),
       ),
+      smsChoice,
       el(
         'div',
         { class: 'field' },
@@ -153,11 +184,23 @@ export function contactForm(options: ContactFormOptions): HTMLFormElement {
       contact: contact.value.trim(),
       relationship: relationship.value.trim(),
       message: message.value.trim(),
+      ...(smsChoice !== null && notify.checked ? { notifyBySms: true } : {}),
+      lang: lang(),
     };
     if (seeker.contact.length === 0) {
       errorLine.textContent = tr(
         'Please say how the person can reach you.',
         'Di cómo te puede localizar la persona.',
+      );
+      errorLine.hidden = false;
+      contact.setAttribute('aria-invalid', 'true');
+      contact.focus();
+      return;
+    }
+    if (seeker.notifyBySms === true && seeker.contact.replace(/\D/g, '').length < 10) {
+      errorLine.textContent = tr(
+        'To get texts, write a phone number with its area code.',
+        'Para recibir SMS, escribe un teléfono con lada.',
       );
       errorLine.hidden = false;
       contact.setAttribute('aria-invalid', 'true');
@@ -176,7 +219,11 @@ export function contactForm(options: ContactFormOptions): HTMLFormElement {
  * Opens the contact form in a modal dialog on the shelter's page.
  * Resolves with the family's details, or undefined when they decline or press Escape.
  */
-export function askForContact(shelterName: string, sought: PersonQuery): Promise<Seeker | undefined> {
+export function askForContact(
+  shelterName: string,
+  sought: PersonQuery,
+  smsNumber?: string | null,
+): Promise<Seeker | undefined> {
   return new Promise((resolve) => {
     const dialog = el('dialog', { class: 'contact-dialog', 'aria-labelledby': 'contact-title' });
     let answer: Seeker | undefined;
@@ -188,6 +235,7 @@ export function askForContact(shelterName: string, sought: PersonQuery): Promise
     const form = contactForm({
       shelterName,
       sought,
+      smsNumber,
       confirmLabel: tr('Leave my request', 'Dejar mi solicitud'),
       declineLabel: tr("Don't send", 'No enviar'),
       onSubmit: (seeker) => {

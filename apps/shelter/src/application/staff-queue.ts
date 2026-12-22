@@ -1,5 +1,6 @@
 import { disclosureFor } from '../domain/disclosure.ts';
 import { fail, ok, type Result } from '../domain/result.ts';
+import type { RequestObserver } from './sms.ts';
 import type { Resident } from '../domain/resident.ts';
 import { suggestResidents, type Suggestion } from '../domain/suggestions.ts';
 import {
@@ -71,13 +72,18 @@ export class RecordResidentAnswer {
   constructor(
     private readonly requests: TracingRequestRepository,
     private readonly clock: Clock,
+    /** Told after the change is saved: the SMS notifier (ADR 0020). */
+    private readonly observer?: RequestObserver,
   ) {}
 
   execute(requestId: string, answer: Answer): Result<TracingRequest, RequestError | 'request_not_found'> {
     const request = this.requests.get(requestId);
     if (request === undefined) return fail('request_not_found');
     const answered = recordAnswer(request, answer, this.clock.now());
-    if (answered.ok) this.requests.save(answered.value);
+    if (answered.ok) {
+      this.requests.save(answered.value);
+      tell(this.observer, request, answered.value);
+    }
     return answered;
   }
 }
@@ -87,6 +93,7 @@ export class CloseTracingRequest {
   constructor(
     private readonly requests: TracingRequestRepository,
     private readonly clock: Clock,
+    private readonly observer?: RequestObserver,
   ) {}
 
   execute(requestId: string): Result<TracingRequest, 'request_not_found'> {
@@ -94,6 +101,16 @@ export class CloseTracingRequest {
     if (request === undefined) return fail('request_not_found');
     const closed = closeRequest(request, this.clock.now());
     this.requests.save(closed);
+    tell(this.observer, request, closed);
     return ok(closed);
+  }
+}
+
+/** A notification that cannot be queued must not undo or fail what staff just recorded. */
+function tell(observer: RequestObserver | undefined, before: TracingRequest, after: TracingRequest): void {
+  try {
+    observer?.changed(before, after);
+  } catch {
+    // The family can still read the news by code, on the web or by text.
   }
 }

@@ -21,7 +21,9 @@ import type {
 import type { GetTracingStatus, LeaveTracingRequest } from '../../application/tracing.ts';
 import type { Resident } from '../../domain/resident.ts';
 import { auditStaff } from './audit-middleware.ts';
+import { liteRouter } from './lite.ts';
 import { mcpHandler } from './mcp.ts';
+import { smsRouter, type SmsRoutesOptions } from './sms-routes.ts';
 import { personDto, queueItemDto, residentDto } from './dto.ts';
 import { RateLimiter } from './rate-limit.ts';
 import { AnswerSchema, FactsSchema, LeaveRequestSchema, ResidentInputSchema, toPerson } from './schemas.ts';
@@ -67,6 +69,10 @@ export interface AppOptions {
   readonly llm?: express.Router;
   /** Speak instead of typing (ADR 0012), mounted at /api/voice. */
   readonly voice?: express.Router;
+  /** Families without data (ADR 0020): the light page at /c always; texts when a provider is on. */
+  readonly placeName?: string;
+  readonly sms?:
+    (Omit<SmsRoutesOptions, 'placeName' | 'perNumber'> & { readonly number: string }) | undefined;
 }
 
 const MINUTE = 60_000;
@@ -99,6 +105,25 @@ export function createApp(options: AppOptions): express.Express {
   // The model router takes whole conversations, so it parses its own (larger) bodies first.
   if (options.llm !== undefined) app.use('/api/llm/v1', options.llm);
   if (options.voice !== undefined) app.use('/api/voice', options.voice);
+  // Text messages post forms (ADR 0020): parsed by their own router, before the JSON parser.
+  if (options.sms !== undefined) {
+    app.use(
+      '/api/sms',
+      smsRouter({
+        ...options.sms,
+        placeName: options.placeName ?? uc.shelter.id,
+        perNumber: new RateLimiter(10, 60 * MINUTE),
+      }),
+    );
+  }
+  app.use(
+    liteRouter({
+      placeName: options.placeName ?? uc.shelter.id,
+      status: uc.tracingStatus,
+      limiter: statusLimiter,
+      smsNumber: options.sms?.number,
+    }),
+  );
   // A spreadsheet pasted or opened in the console may be up to 40 000 characters (ADR 0015).
   app.use('/api/staff/intake/text', express.json({ limit: '96kb' }));
   app.use(express.json({ limit: '16kb' }));
@@ -154,6 +179,10 @@ export function createApp(options: AppOptions): express.Express {
   });
 
   // The audit chain's head, signed: anyone may keep copies to prove history was not rewritten.
+  // Families without data (ADR 0020): the light page, and the place's SMS number if it has one.
+  app.get('/api/channels', cors, (_req, res) => {
+    res.json({ lite: '/c', sms: options.sms?.number ?? null });
+  });
   app.get('/api/audit/head', cors, async (_req, res) => {
     res.json(await uc.audit.signedHead());
   });

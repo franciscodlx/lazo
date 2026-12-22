@@ -39,9 +39,28 @@ directory through the compose network (`pin --resolve`, so it works before the t
 exist), then starts the desk. Keys and lists live in Docker volumes (`lazo_<place>`); deleting a
 volume creates a new key, and then the directory must be pinned again (`--repin`).
 
+## Text messages (ADR 0020, optional)
+
+Off by default; the light page `/c` works with no setup. To let a place send and answer texts:
+
+1. In Twilio, buy a number that can send SMS in the place's country (one number per place: a code
+   only works at the place that gave it).
+2. In the number's settings, under _A message comes in_, set the webhook to
+   `https://<place-host>/api/sms/inbound` (HTTP POST).
+3. Add to that place's own env file (`passcodes/<place>.env` on nitro-lab), not the shared `.env`:
+   ```
+   SMS_PROVIDER=twilio
+   SMS_FROM=+52…
+   TWILIO_ACCOUNT_SID=AC…
+   TWILIO_AUTH_TOKEN=…
+   ```
+4. Redeploy. The place refuses to start if any of the three is missing. Test it by texting
+   `AYUDA` to the number: it answers how to send a code.
+
 ## What production refuses
 
 - A place without a `STAFF_PASSCODE` of 16+ characters, or without `TRUST_PROXY=1`.
+- `SMS_PROVIDER=simulator`, or Twilio set up with a missing account, token or number.
 - A desk whose directory has a place without https.
 - Containers run as `node`, read-only root filesystem, no capabilities, `no-new-privileges`,
   ports bound to 127.0.0.1 only (the tunnel is the only way in).

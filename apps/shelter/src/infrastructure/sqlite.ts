@@ -5,7 +5,9 @@ import type {
   CandidateRefs,
   LifecycleRepository,
   PublicFactsRepository,
+  OutgoingSms,
   ResidentRepository,
+  SmsOutbox,
   TracingRequestRepository,
 } from '../application/ports.ts';
 import type { AuditAction, AuditRecord } from '../domain/audit.ts';
@@ -71,6 +73,14 @@ export function openDatabase(file: string): Database.Database {
     CREATE TABLE IF NOT EXISTS lifecycle (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       closed_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS sms_outbox (
+      id TEXT PRIMARY KEY,
+      request_id TEXT NOT NULL,
+      to_number TEXT NOT NULL,
+      body TEXT NOT NULL,
+      attempts INTEGER NOT NULL,
+      next_at TEXT NOT NULL
     );
   `);
   return db;
@@ -361,5 +371,69 @@ export class SqliteLifecycle implements LifecycleRepository {
         'INSERT INTO lifecycle (id, closed_at) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET closed_at = COALESCE(closed_at, excluded.closed_at)',
       )
       .run(at.toISOString());
+  }
+}
+
+interface OutboxRow {
+  id: string;
+  request_id: string;
+  to_number: string;
+  body: string;
+  attempts: number;
+  next_at: string;
+}
+
+/** Texts waiting to go out (ADR 0020). A row is deleted once sent or given up. */
+export class SqliteSmsOutbox implements SmsOutbox {
+  constructor(private readonly db: Database.Database) {}
+
+  add(message: OutgoingSms): void {
+    this.db
+      .prepare(
+        'INSERT INTO sms_outbox (id, request_id, to_number, body, attempts, next_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        message.id,
+        message.requestId,
+        message.to,
+        message.body,
+        message.attempts,
+        message.nextAt.toISOString(),
+      );
+  }
+
+  due(now: Date, limit: number): OutgoingSms[] {
+    const rows = this.db
+      .prepare('SELECT * FROM sms_outbox WHERE next_at <= ? ORDER BY next_at LIMIT ?')
+      .all(now.toISOString(), limit) as OutboxRow[];
+    return rows.map((row) => ({
+      id: row.id,
+      requestId: row.request_id,
+      to: row.to_number,
+      body: row.body,
+      attempts: row.attempts,
+      nextAt: new Date(row.next_at),
+    }));
+  }
+
+  remove(id: string): void {
+    this.db.prepare('DELETE FROM sms_outbox WHERE id = ?').run(id);
+  }
+
+  retry(id: string, attempts: number, nextAt: Date): void {
+    this.db
+      .prepare('UPDATE sms_outbox SET attempts = ?, next_at = ? WHERE id = ?')
+      .run(attempts, nextAt.toISOString(), id);
+  }
+
+  forget(requestIds: readonly string[]): void {
+    const drop = this.db.prepare('DELETE FROM sms_outbox WHERE request_id = ?');
+    this.db.transaction(() => {
+      for (const id of requestIds) drop.run(id);
+    })();
+  }
+
+  size(): number {
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM sms_outbox').get() as { n: number }).n;
   }
 }

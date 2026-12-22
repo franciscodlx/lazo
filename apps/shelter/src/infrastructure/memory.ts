@@ -3,7 +3,9 @@ import type {
   CandidateRefs,
   LifecycleRepository,
   PublicFactsRepository,
+  OutgoingSms,
   ResidentRepository,
+  SmsOutbox,
   TracingRequestRepository,
 } from '../application/ports.ts';
 import type { AuditRecord } from '../domain/audit.ts';
@@ -138,5 +140,38 @@ export class MemoryLifecycle implements LifecycleRepository {
 
   close(at: Date): void {
     this.closedAt ??= at;
+  }
+}
+
+export class MemorySmsOutbox implements SmsOutbox {
+  private readonly messages = new Map<string, OutgoingSms>();
+
+  add(message: OutgoingSms): void {
+    this.messages.set(message.id, message);
+  }
+
+  due(now: Date, limit: number): OutgoingSms[] {
+    return [...this.messages.values()]
+      .filter((m) => m.nextAt.getTime() <= now.getTime())
+      .sort((a, b) => a.nextAt.getTime() - b.nextAt.getTime())
+      .slice(0, limit);
+  }
+
+  remove(id: string): void {
+    this.messages.delete(id);
+  }
+
+  retry(id: string, attempts: number, nextAt: Date): void {
+    const message = this.messages.get(id);
+    if (message !== undefined) this.messages.set(id, { ...message, attempts, nextAt });
+  }
+
+  forget(requestIds: readonly string[]): void {
+    for (const [id, message] of this.messages)
+      if (requestIds.includes(message.requestId)) this.messages.delete(id);
+  }
+
+  size(): number {
+    return this.messages.size;
   }
 }

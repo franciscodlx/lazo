@@ -90,6 +90,10 @@ All places and people in the demo are fictional.
 - **Discoverable beyond the browser:** every site publishes NANDA AgentFacts (a place's `did:key` is
   the key that signs its answers), and each place runs a read-only MCP server, so Claude or any MCP
   client can ask a shelter, with the same signed, privacy-preserving answers.
+- **For families without data:** every place has a light status page with no script, under 10 KB,
+  that works in Opera Mini or with JavaScript off. A place can also turn on text messages: a family
+  texts its code and gets the state back, or asks to be told by text when there is news. That text
+  says only "there is news", so a mistyped number learns nothing.
 - **Trust that lasts an emergency:** keys rotate without re-pinning (the old key signs the new one;
   the browser follows the chain) and a stolen key is revoked in the directory; lists expire (people who
   left and finished requests after 90 days; everything 14 days after staff close the emergency); every
@@ -146,9 +150,9 @@ than a platform. And the strongest privacy feature is often an answer that says 
 
 ## What's next
 
-Pilot the Shelter Kit with a civil-protection or Red Cross team; signed key rotation; more
-languages (Nahuatl, Haitian Creole, Arabic); photos of people matched by staff only; SMS for
-families without data; listing Lazo places in the NANDA Index.
+Pilot the Shelter Kit with a civil-protection or Red Cross team; more languages (Nahuatl, Haitian
+Creole, Arabic); photos of people matched by staff only; texts turned on with a real number per
+place; listing Lazo places in the NANDA Index.
 
 ## Built with
 

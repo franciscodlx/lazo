@@ -13,6 +13,8 @@ import type {
   RandomSource,
   ResidentRepository,
   ShelterProfile,
+  SmsOutbox,
+  SmsSender,
   TracingRequestRepository,
 } from '../application/ports.ts';
 import {
@@ -29,8 +31,9 @@ import {
   RecordResidentAnswer,
 } from '../application/staff-queue.ts';
 import { GetTracingStatus, LeaveTracingRequest } from '../application/tracing.ts';
+import { AnswerTextMessage, DeliverTextMessages, NotifyFamilyBySms } from '../application/sms.ts';
 import { DEFAULT_RETENTION, type RetentionPolicy } from '../domain/retention.ts';
-import { MemoryAuditLog, MemoryLifecycle } from '../infrastructure/memory.ts';
+import { MemoryAuditLog, MemoryLifecycle, MemorySmsOutbox } from '../infrastructure/memory.ts';
 import { Ed25519Signer, sha256 } from '../infrastructure/system.ts';
 
 export interface Infrastructure {
@@ -49,6 +52,12 @@ export interface Infrastructure {
   readonly audit?: AuditLog;
   readonly lifecycle?: LifecycleRepository;
   readonly retention?: RetentionPolicy;
+  /** Families without data (ADR 0020): texts go out only when a sender is given. */
+  readonly sms?: {
+    readonly sender: SmsSender;
+    readonly outbox?: SmsOutbox;
+    readonly defaultCountry?: string;
+  };
 }
 
 /** Wires every use case of one shelter. The only place that knows the concrete adapters. */
@@ -58,6 +67,11 @@ export function shelterContainer(shelter: ShelterProfile, infra: Infrastructure)
   const lifecycle = infra.lifecycle ?? new MemoryLifecycle();
   const retention = infra.retention ?? DEFAULT_RETENTION;
   const audit = new AuditTrail(infra.audit ?? new MemoryAuditLog(), clock, sha256, signer, shelter.id);
+  const outbox = infra.sms?.outbox ?? new MemorySmsOutbox();
+  const notifier =
+    infra.sms === undefined
+      ? undefined
+      : new NotifyFamilyBySms(shelter, outbox, ids, clock, infra.sms.defaultCountry);
   return {
     shelter,
     // Public: families and other agentic sites.
@@ -73,14 +87,19 @@ export function shelterContainer(shelter: ShelterProfile, infra: Infrastructure)
     updateFacts: new UpdatePublicFacts(facts, clock),
     openRequests: new ListOpenRequests(requests, residents),
     askResident: new AskResidentAboutRequest(requests, residents, clock),
-    recordAnswer: new RecordResidentAnswer(requests, clock),
-    closeRequest: new CloseTracingRequest(requests, clock),
+    recordAnswer: new RecordResidentAnswer(requests, clock, notifier),
+    closeRequest: new CloseTracingRequest(requests, clock, notifier),
     readIntake: new ReadIntake(infra.intake, infra.speech, residents, requests),
     transcribeVoice: new TranscribeVoice(infra.speech),
+    // Families without data (ADR 0020).
+    answerText: new AnswerTextMessage(shelter, requests, audit),
+    smsOutbox: outbox,
+    deliverTexts:
+      infra.sms === undefined ? undefined : new DeliverTextMessages(outbox, infra.sms.sender, clock, audit),
     // Long-term trust (ADR 0014).
     audit,
     closeEmergency: new CloseEmergency(lifecycle, retention, clock),
-    purgeExpired: new PurgeExpired(residents, requests, refs, lifecycle, retention, clock, audit),
+    purgeExpired: new PurgeExpired(residents, requests, refs, lifecycle, retention, clock, audit, outbox),
     intakeCapabilities: {
       reader: infra.intake.name,
       photo: infra.intake.readsImages,

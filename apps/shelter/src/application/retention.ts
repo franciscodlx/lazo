@@ -6,6 +6,7 @@ import type {
   Clock,
   LifecycleRepository,
   ResidentRepository,
+  SmsOutbox,
   TracingRequestRepository,
 } from './ports.ts';
 
@@ -56,6 +57,8 @@ export class PurgeExpired {
     private readonly policy: RetentionPolicy,
     private readonly clock: Clock,
     private readonly audit: AuditTrail,
+    /** Texts still queued for deleted requests go with them (ADR 0020). */
+    private readonly outbox?: SmsOutbox,
   ) {}
 
   execute(): Purged {
@@ -70,7 +73,10 @@ export class PurgeExpired {
       this.refs.forget(plan.residentIds);
       this.residents.remove(plan.residentIds);
     }
-    if (plan.requestIds.length > 0) this.requests.remove(plan.requestIds);
+    if (plan.requestIds.length > 0) {
+      this.requests.remove(plan.requestIds);
+      this.outbox?.forget(plan.requestIds);
+    }
     const purged = {
       residents: plan.residentIds.length,
       requests: plan.requestIds.length,

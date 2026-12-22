@@ -52,6 +52,8 @@ export const SeekerSchema = z
     contact: z.string().max(200),
     relationship: z.string().max(100).default(''),
     message: z.string().max(400).default(''),
+    notifyBySms: z.boolean().optional(),
+    lang: z.enum(['en', 'es']).optional(),
   })
   .strict();
 

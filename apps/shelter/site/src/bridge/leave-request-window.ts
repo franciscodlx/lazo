@@ -6,6 +6,7 @@
 import { PERSON_SCHEMA } from '../lib/actions.ts';
 import { contactForm } from '../lib/contact-form.ts';
 import { el, tr } from '@lazo/web-kit';
+import { channels, noDataNote } from '../lib/no-data.ts';
 import { App, toQuery, type PersonArgs } from '../lib/shelter-page.ts';
 
 interface CallContext {
@@ -48,6 +49,7 @@ export const LeaveRequestWindow = {
     if ('ok' in query) return query;
     const info = await App.page.info();
     const caller = hostOf(context?.callerOrigin);
+    const found = await channels();
     return new Promise<Result>((resolve) => {
       document.title = tr(`Leave a request · ${info.name}`, `Dejar una solicitud · ${info.name}`);
       const sheet = el('link', { rel: 'stylesheet', href: new URL('../styles.css', location.href).href });
@@ -63,6 +65,7 @@ export const LeaveRequestWindow = {
         shelterName: info.name,
         sought: query,
         caller,
+        smsNumber: found?.sms,
         confirmLabel: tr('Leave my request', 'Dejar mi solicitud'),
         declineLabel: tr("Don't send", 'No enviar'),
         onSubmit: (seeker) => {
@@ -105,6 +108,7 @@ export const LeaveRequestWindow = {
                 ),
               ),
               el('p', { class: 'code' }, left.code),
+              noDataNote(found),
               el(
                 'p',
                 { class: 'muted' },

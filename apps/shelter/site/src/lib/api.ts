@@ -13,6 +13,15 @@ export interface Seeker {
   readonly contact: string;
   readonly relationship: string;
   readonly message: string;
+  /** Tell me by text message when there is news (ADR 0020). */
+  readonly notifyBySms?: boolean;
+  readonly lang?: 'en' | 'es';
+}
+
+/** How a family without data can check (ADR 0020): the light page, and texts when the place has them. */
+export interface Channels {
+  readonly lite: string;
+  readonly sms: string | null;
 }
 
 export interface LeftRequest {
@@ -40,6 +49,7 @@ export const api = {
   check: (query: PersonQuery) => call<SignedEnvelope<CheckAnswer>>('POST', '/api/check', query),
   leaveRequest: (query: PersonQuery, ref: string | undefined, seeker: Seeker) =>
     call<LeftRequest>('POST', '/api/requests', { query, ref, seeker }),
+  channels: () => call<Channels>('GET', '/api/channels'),
   status: (code: string) =>
     call<SignedEnvelope<TracingStatus>>('GET', `/api/status/${encodeURIComponent(code)}`),
 };

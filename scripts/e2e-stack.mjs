@@ -40,6 +40,10 @@ for (const [id, port] of places) {
     SHELTER: id,
     PORT: String(port),
     SITE_DIR: join(work, 'sites', id),
+    // Families without data (ADR 0020): one place sends texts, through the simulator.
+    ...(id === 'hospital-sur'
+      ? { SMS_PROVIDER: 'simulator', SMS_FROM: '+525599990000', SMS_DELIVER_EVERY_MS: '500' }
+      : {}),
   });
 }
 await Promise.all(places.map(([, port]) => healthy(port)));

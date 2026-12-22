@@ -19,6 +19,9 @@ export const AUDIT_ACTIONS = [
   'emergency.closed',
   'data.purged',
   'key.rotated',
+  'sms.answered',
+  'sms.sent',
+  'sms.failed',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
