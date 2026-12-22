@@ -19,6 +19,8 @@ export interface Resident {
   readonly presence: Presence;
   readonly registeredAt: Date;
   readonly updatedAt: Date;
+  /** The device's id for this registration, so a re-sent offline queue registers it once. */
+  readonly clientId?: string | undefined;
 }
 
 export type ResidentError = 'given_name_required' | 'name_too_long';

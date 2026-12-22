@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { build } from 'esbuild';
+import { build, type Metafile } from 'esbuild';
 import { listShelterIds, loadShelterConfig, type ShelterConfig } from '../src/infrastructure/config.ts';
 
 const appRoot = resolve(import.meta.dirname, '..');
@@ -56,6 +56,22 @@ function escapeFor(_template: string, value: string): string {
   return value;
 }
 
+/** staff.js and every chunk it imports, transitively, as paths relative to the site root. */
+function consoleFiles(metafile: Metafile, out: string): string[] {
+  const relative = (path: string) =>
+    path.slice(path.indexOf(out.split('/').pop() ?? '') + (out.split('/').pop() ?? '').length + 1);
+  const seen = new Set<string>();
+  const visit = (path: string) => {
+    if (seen.has(path)) return;
+    seen.add(path);
+    for (const imported of metafile.outputs[path]?.imports ?? [])
+      if (imported.kind === 'import-statement') visit(imported.path);
+  };
+  const entry = Object.keys(metafile.outputs).find((path) => path.endsWith('/staff.js'));
+  if (entry !== undefined) visit(entry);
+  return [...seen].map(relative);
+}
+
 export async function buildSite(id: string): Promise<string> {
   const config = loadShelterConfig(join(appRoot, 'shelters', `${id}.json`));
   const out = join(resolve(process.env['SITES_DIR'] ?? join(appRoot, 'dist/sites')), id);
@@ -64,10 +80,11 @@ export async function buildSite(id: string): Promise<string> {
 
   for (const file of readdirSync(join(siteDir, 'static'))) {
     const text = readFileSync(join(siteDir, 'static', file), 'utf8');
-    writeFileSync(join(out, file), /\.(html|css)$/.test(file) ? render(text, config) : text);
+    writeFileSync(join(out, file), /\.(html|css|webmanifest)$/.test(file) ? render(text, config) : text);
   }
 
-  await build({
+  const pages = await build({
+    metafile: true,
     entryPoints: {
       page: join(siteDir, 'src/page.ts'),
       site: join(siteDir, 'src/site.ts'),
@@ -86,6 +103,26 @@ export async function buildSite(id: string): Promise<string> {
     logLevel: 'warning',
   });
 
+  await build({
+    entryPoints: { sw: join(siteDir, 'src/sw.ts') },
+    outdir: out,
+    bundle: true,
+    format: 'iife',
+    target: 'es2022',
+    define: {
+      __LAZO_BUILD__: JSON.stringify(String(Date.now())),
+      // Everything the console needs to open offline: its page, script and the chunks it imports.
+      __LAZO_SHELL__: JSON.stringify([
+        'staff',
+        'staff.webmanifest',
+        'styles.css',
+        'favicon.svg',
+        ...consoleFiles(pages.metafile, out),
+      ]),
+    },
+    legalComments: 'none',
+    logLevel: 'warning',
+  });
   cpSync(join(skillDir, 'runtime'), join(out, 'runtime'), { recursive: true });
   writeFileSync(
     join(out, `${config.network}.hocon`),

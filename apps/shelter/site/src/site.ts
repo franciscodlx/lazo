@@ -2,7 +2,7 @@
  * Mounts the assistant. This shelter's own leave_request is confirmed in its contact form, where
  * the family also types how to reach them; nothing they type reaches the model (ADR 0007).
  */
-import { mountAssistant, type ReviewItem } from '@lazo/web-kit';
+import { mountAssistant, mountVoiceTools, tr, type ReviewItem } from '@lazo/web-kit';
 import { askForContact } from './lib/contact-form.ts';
 import { PendingContact } from './lib/pending-contact.ts';
 import { App, toQuery, type PersonArgs } from './lib/shelter-page.ts';
@@ -25,7 +25,11 @@ async function review(items: ReviewItem[]): Promise<boolean | undefined> {
 }
 
 void mountAssistant({
-  greeting:
-    'I can tell you about this place, check whether someone you are looking for may be here, and leave a request for them. The person decides whether to answer you.',
+  greeting: tr(
+    'I can tell you about this place, check whether someone you are looking for may be here, and leave a request for them. The person decides whether to answer you. Write in your own language.',
+    'Puedo contarte de este lugar, ver si alguien que buscas podría estar aquí y dejarle una solicitud. La persona decide si te responde. Escríbeme en tu idioma.',
+  ),
   review,
 });
+
+void mountVoiceTools();

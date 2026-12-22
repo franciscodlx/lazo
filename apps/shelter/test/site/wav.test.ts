@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodeWav } from '../../site/src/lib/wav.ts';
+import { encodeWav } from '@lazo/web-kit';
 import { speechWavSeconds } from '../../src/domain/media.ts';
 
 describe('encodeWav (browser recorder → server check)', () => {

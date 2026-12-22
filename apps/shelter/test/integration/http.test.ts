@@ -305,6 +305,19 @@ describe('staff console API', () => {
     await agent.get('/api/staff/residents').expect(401);
   });
 
+  it('registers a re-sent offline registration only once (same clientId)', async () => {
+    const agent = await staffAgent(ctx.app);
+    const body = { ...LUPE, findability: 'ask_first', clientId: 'device-1-0001' };
+    const first = await agent.post('/api/staff/residents').send(body).expect(201);
+    const again = await agent.post('/api/staff/residents').send(body).expect(201);
+    expect(again.body.resident.id).toBe(first.body.resident.id);
+    expect((await agent.get('/api/staff/residents')).body).toHaveLength(1);
+    await agent
+      .post('/api/staff/residents')
+      .send({ ...body, clientId: 'bad id!' })
+      .expect(400);
+  });
+
   it('is off when no passcode is configured', () => {
     const sessions = new StaffSessions(undefined);
     expect(sessions.enabled).toBe(false);

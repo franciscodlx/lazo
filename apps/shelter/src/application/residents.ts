@@ -15,6 +15,8 @@ import type { Clock, IdGenerator, ResidentRepository, TracingRequestRepository }
 export interface ResidentInput {
   readonly person: PersonDescriptor;
   readonly findability: Findability;
+  /** Set by devices that queue registrations offline: the same id registers only once. */
+  readonly clientId?: string | undefined;
 }
 
 export interface RegisteredResident {
@@ -33,13 +35,15 @@ export class RegisterResident {
   ) {}
 
   execute(input: ResidentInput): Result<RegisteredResident, ResidentError> {
+    const already = input.clientId === undefined ? undefined : this.residents.byClientId(input.clientId);
+    if (already !== undefined) {
+      return ok({ resident: already, lookingForThem: requestsFor(already, this.requests.open()) });
+    }
     const registered = registerResident(this.ids.next(), input.person, input.findability, this.clock.now());
     if (!registered.ok) return registered;
-    this.residents.save(registered.value);
-    return ok({
-      resident: registered.value,
-      lookingForThem: requestsFor(registered.value, this.requests.open()),
-    });
+    const resident = { ...registered.value, clientId: input.clientId };
+    this.residents.save(resident);
+    return ok({ resident, lookingForThem: requestsFor(resident, this.requests.open()) });
   }
 }
 

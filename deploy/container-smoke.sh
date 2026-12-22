@@ -69,6 +69,8 @@ fi
 curl -sI http://127.0.0.1:7341/agent-manifest.json | grep -qi 'access-control-allow-origin: \*' || fail "no CORS on agent files"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:7340/api/llm/v1/chat/completions -H 'content-type: application/json' -d '{"messages":[{"role":"user","content":"hi"}]}')
 [ "$code" = "503" ] && ok "model router off without a key (503, plain text)"
+curl -s http://127.0.0.1:7340/api/voice | grep -q '"transcribe":false' && ok "voice input off without a key"
+curl -sf http://127.0.0.1:7341/sw.js | grep -q 'lazo-staff-' && curl -sf http://127.0.0.1:7341/staff.webmanifest >/dev/null && ok "staff console installable and offline-ready (sw.js, manifest)"
 
 echo "→ seeding the demo people"
 for place in "${PLACES[@]}"; do

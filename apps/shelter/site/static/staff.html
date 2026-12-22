@@ -5,156 +5,134 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Staff · {{NAME}} · Lazo</title>
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="{{THEME}}" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="staff.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="staff.js"></script>
   </head>
   <body>
     <header class="site-header">
       <div>
-        <p class="eyebrow">Staff console</p>
+        <p class="eyebrow" data-es="Consola del personal">Staff console</p>
         <h1>{{NAME}}</h1>
       </div>
-      <p class="lazo-mark">Lazo</p>
+      <div class="header-side">
+        <div data-lang-toggle></div>
+        <p class="lazo-mark">Lazo</p>
+      </div>
     </header>
     <main>
+      <p id="offline-banner" class="notice warning" role="status" hidden></p>
       <p id="staff-announcer" class="announcer" role="status" aria-live="polite"></p>
 
       <section id="signin" class="panel" aria-labelledby="signin-heading">
-        <h2 id="signin-heading">Sign in</h2>
+        <h2 id="signin-heading" data-es="Entrar">Sign in</h2>
         <form id="signin-form" class="inline" novalidate>
-          <label for="passcode">Shelter passcode</label>
+          <label for="passcode" data-es="Código del albergue">Shelter passcode</label>
           <input id="passcode" name="passcode" type="password" autocomplete="current-password" required />
-          <button type="submit">Sign in</button>
+          <button type="submit" data-es="Entrar">Sign in</button>
         </form>
         <p id="signin-error" class="field-error" role="alert"></p>
       </section>
 
       <div id="console" hidden>
-        <h2 id="console-heading" tabindex="-1">Today</h2>
-        <button id="signout" type="button" class="secondary">Sign out</button>
+        <h2 id="console-heading" tabindex="-1" data-es="Hoy">Today</h2>
+        <button id="signout" type="button" class="secondary" data-es="Salir">Sign out</button>
 
         <p id="alerts" class="notice warning" role="status" hidden></p>
 
         <section class="panel" aria-labelledby="intake-heading">
-          <h3 id="intake-heading">Add people from a list</h3>
+          <h3 id="intake-heading" data-es="Agregar personas desde una lista">Add people from a list</h3>
           <p id="intake-ai-note" class="muted"></p>
           <div class="intake-sources">
             <div id="intake-photo-box" hidden>
               <input id="intake-photo" class="visually-hidden" type="file" accept="image/*" capture="environment" />
-              <label class="button-like" for="intake-photo">Photo of a paper list</label>
+              <label class="button-like" for="intake-photo" data-es="Foto de una lista en papel">Photo of a paper list</label>
             </div>
             <div id="intake-voice-box" hidden>
               <button id="intake-record" type="button" aria-pressed="false">Record a voice note</button>
             </div>
           </div>
           <form id="intake-text-form" novalidate>
-            <label for="intake-text">Or type or paste the list (one person per line)</label>
+            <label for="intake-text" data-es="O escribe o pega la lista (una persona por renglón)">Or type or paste the list (one person per line)</label>
             <textarea id="intake-text" rows="4" placeholder="Lupe Hernandes, ~68, F, San Juan de Aragón"></textarea>
-            <button type="submit" class="secondary">Read the list</button>
+            <button type="submit" class="secondary" data-es="Leer la lista">Read the list</button>
           </form>
           <p id="intake-status" role="status" aria-live="polite"></p>
           <div id="intake-drafts"></div>
         </section>
 
         <section class="panel" aria-labelledby="register-heading">
-          <h3 id="register-heading">Register one person</h3>
+          <h3 id="register-heading" data-es="Registrar a una persona">Register one person</h3>
           <form id="register-form" novalidate>
             <div class="grid">
               <div class="field">
-                <label for="r-given"
-                  >Given name(s) <span class="req">(required; "Unknown woman" is fine)</span></label
-                >
+                <label for="r-given"><span data-es="Nombre(s)">Given name(s)</span> <span class="req" data-es="(obligatorio; «Mujer desconocida» sirve)">(required; "Unknown woman" is fine)</span></label>
                 <input id="r-given" name="givenNames" required maxlength="60" autocomplete="off" />
               </div>
               <div class="field">
-                <label for="r-first">First surname</label>
+                <label for="r-first" data-es="Primer apellido">First surname</label>
                 <input id="r-first" name="firstSurname" maxlength="60" autocomplete="off" />
               </div>
               <div class="field">
-                <label for="r-second">Second surname</label>
+                <label for="r-second" data-es="Segundo apellido">Second surname</label>
                 <input id="r-second" name="secondSurname" maxlength="60" autocomplete="off" />
               </div>
               <div class="field">
-                <label for="r-age">Age (or best guess)</label>
+                <label for="r-age" data-es="Edad (o la mejor estimación)">Age (or best guess)</label>
                 <input id="r-age" name="age" type="number" min="0" max="120" inputmode="numeric" />
               </div>
               <div class="field">
-                <label for="r-sex">Sex</label>
+                <label for="r-sex" data-es="Sexo">Sex</label>
                 <select id="r-sex" name="sex">
-                  <option value="">Not recorded</option>
-                  <option value="female">Female</option>
-                  <option value="male">Male</option>
+                  <option value="" data-es="Sin anotar">Not recorded</option>
+                  <option value="female" data-es="Mujer">Female</option>
+                  <option value="male" data-es="Hombre">Male</option>
                 </select>
               </div>
               <div class="field">
-                <label for="r-town">Hometown</label>
+                <label for="r-town" data-es="Lugar de origen">Hometown</label>
                 <input id="r-town" name="hometown" maxlength="60" autocomplete="off" />
               </div>
             </div>
             <fieldset>
-              <legend>Ask them: may families find out you are here?</legend>
-              <label
-                ><input type="radio" name="findability" value="ask_first" checked /> Ask me first
-                (default)</label
-              >
-              <label
-                ><input type="radio" name="findability" value="open" /> Yes, a matching search may be
-                told</label
-              >
-              <label
-                ><input type="radio" name="findability" value="hidden" /> No, do not tell anyone or relay
-                messages</label
-              >
-              <p class="help">Children are always "ask me first", whatever is chosen.</p>
+              <legend data-es="Pregúntale: ¿podemos decirle a las familias que estás aquí?">Ask them: may families find out you are here?</legend>
+              <label><input type="radio" name="findability" value="ask_first" checked /> <span data-es="Pregúntenme primero (predeterminado)">Ask me first (default)</span></label>
+              <label><input type="radio" name="findability" value="open" /> <span data-es="Sí, una búsqueda que coincida puede saberlo">Yes, a matching search may be told</span></label>
+              <label><input type="radio" name="findability" value="hidden" /> <span data-es="No, no le digan a nadie ni me pasen mensajes">No, do not tell anyone or relay messages</span></label>
+              <p class="help" data-es="Los niños siempre son «pregúntenme primero», se elija lo que se elija.">Children are always "ask me first", whatever is chosen.</p>
             </fieldset>
-            <button type="submit">Register</button>
+            <button type="submit" data-es="Registrar">Register</button>
           </form>
         </section>
 
         <section class="panel" aria-labelledby="queue-heading">
-          <h3 id="queue-heading">Requests waiting (<span id="queue-count">0</span>)</h3>
+          <h3 id="queue-heading"><span data-es="Solicitudes en espera">Requests waiting</span> (<span id="queue-count">0</span>)</h3>
           <div id="queue"></div>
         </section>
 
         <section class="panel" aria-labelledby="residents-heading">
-          <h3 id="residents-heading">People registered (<span id="resident-count">0</span>)</h3>
+          <h3 id="residents-heading"><span data-es="Personas registradas">People registered</span> (<span id="resident-count">0</span>)</h3>
           <table>
             <thead>
-              <tr>
-                <th scope="col">Person</th>
-                <th scope="col">Their choice</th>
-                <th scope="col">Presence</th>
-              </tr>
+              <tr><th scope="col" data-es="Persona">Person</th><th scope="col" data-es="Su decisión">Their choice</th><th scope="col" data-es="Presencia">Presence</th></tr>
             </thead>
             <tbody id="residents"></tbody>
           </table>
         </section>
 
         <section class="panel" aria-labelledby="facts-edit-heading">
-          <h3 id="facts-edit-heading">Public information</h3>
+          <h3 id="facts-edit-heading" data-es="Información pública">Public information</h3>
           <form id="facts-form" novalidate>
-            <div class="field">
-              <label for="f-address">Address</label><input id="f-address" name="address" maxlength="160" />
-            </div>
-            <div class="field">
-              <label for="f-hours">Hours</label><input id="f-hours" name="hours" maxlength="160" />
-            </div>
+            <div class="field"><label for="f-address" data-es="Dirección">Address</label><input id="f-address" name="address" maxlength="160" /></div>
+            <div class="field"><label for="f-hours" data-es="Horario">Hours</label><input id="f-hours" name="hours" maxlength="160" /></div>
             <div class="columns">
-              <div class="field">
-                <label for="f-services">Services (one per line)</label
-                ><textarea id="f-services" name="services" rows="5"></textarea>
-              </div>
-              <div class="field">
-                <label for="f-needs">We need (one per line)</label
-                ><textarea id="f-needs" name="needs" rows="5"></textarea>
-              </div>
-              <div class="field">
-                <label for="f-dnb">Please do not bring (one per line)</label
-                ><textarea id="f-dnb" name="doNotBring" rows="5"></textarea>
-              </div>
+              <div class="field"><label for="f-services" data-es="Servicios (uno por renglón)">Services (one per line)</label><textarea id="f-services" name="services" rows="5"></textarea></div>
+              <div class="field"><label for="f-needs" data-es="Necesitamos (uno por renglón)">We need (one per line)</label><textarea id="f-needs" name="needs" rows="5"></textarea></div>
+              <div class="field"><label for="f-dnb" data-es="Por favor no traigan (uno por renglón)">Please do not bring (one per line)</label><textarea id="f-dnb" name="doNotBring" rows="5"></textarea></div>
             </div>
-            <button type="submit">Save public information</button>
+            <button type="submit" data-es="Guardar información pública">Save public information</button>
           </form>
         </section>
       </div>

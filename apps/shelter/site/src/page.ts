@@ -3,30 +3,59 @@
  * request form and the status check call the same `App.page` methods the agent's actions use.
  */
 import { askForContact } from './lib/contact-form.ts';
-import { byId, compact, el, field, formById, list, readSearchFragment } from '@lazo/web-kit';
+import {
+  byId,
+  compact,
+  el,
+  explainReasons,
+  explainResult,
+  explainState,
+  field,
+  formById,
+  list,
+  readSearchFragment,
+  startLang,
+  tr,
+} from '@lazo/web-kit';
 import type { PersonQuery } from '@lazo/protocol';
 import { App, toQuery, type PersonArgs } from './lib/shelter-page.ts';
 
-const KIND_LABEL = { shelter: 'Shelter', hospital: 'Hospital', field_post: 'Field post' } as const;
+const kindLabel = (kind: 'shelter' | 'hospital' | 'field_post') =>
+  ({
+    shelter: tr('Shelter', 'Albergue'),
+    hospital: tr('Hospital', 'Hospital'),
+    field_post: tr('Field post', 'Puesto de socorro'),
+  })[kind];
+
+let shelterName = '';
 
 async function renderFacts(): Promise<void> {
   const info = await App.page.info();
+  shelterName = info.name;
   document.title = `${info.name} · Lazo`;
   byId('shelter-name').textContent = info.name;
-  byId('shelter-kind').textContent = KIND_LABEL[info.kind];
+  byId('shelter-kind').textContent = kindLabel(info.kind);
   byId('shelter-locality').textContent = info.locality;
   byId('shelter-operator').textContent = info.operator;
-  byId('safety-notice').textContent = info.safetyNotice;
+  byId('safety-notice').textContent = tr(
+    info.safetyNotice,
+    'Los albergues nunca piden dinero, datos bancarios ni tarjetas de regalo para encontrar o liberar a nadie. Si alguien lo hace, es una estafa: cuelga y denúncialo.',
+  );
   byId('fact-address').textContent = info.address;
   byId('fact-hours').textContent = info.hours;
-  byId('fact-services').replaceChildren(list(info.services, 'Not listed.'));
-  byId('fact-needs').replaceChildren(list(info.needs, 'Nothing listed today.'));
-  byId('fact-donotbring').replaceChildren(list(info.doNotBring, 'Nothing listed.'));
+  byId('fact-services').replaceChildren(list(info.services, tr('Not listed.', 'Sin datos.')));
+  byId('fact-needs').replaceChildren(
+    list(info.needs, tr('Nothing listed today.', 'Hoy no hay nada en la lista.')),
+  );
+  byId('fact-donotbring').replaceChildren(list(info.doNotBring, tr('Nothing listed.', 'Nada en la lista.')));
   const updated = new Date(info.updatedAt);
   byId('fact-updated').textContent =
     updated.getTime() > 0
-      ? `Updated by staff on ${updated.toLocaleString()}.`
-      : 'As first published by this place.';
+      ? tr(
+          `Updated by staff on ${updated.toLocaleString()}.`,
+          `Actualizado por el personal el ${updated.toLocaleString('es-MX')}.`,
+        )
+      : tr('As first published by this place.', 'Tal como lo publicó este lugar.');
   byId('key-id').textContent = info.keyId;
 }
 
@@ -57,7 +86,9 @@ function wireSearch(): void {
         result.replaceChildren(el('p', { class: 'field-error' }, query.reason));
         return;
       }
-      result.replaceChildren(el('p', { class: 'muted' }, 'Asking this place…'));
+      result.replaceChildren(
+        el('p', { class: 'muted' }, tr('Asking this place…', 'Preguntando a este lugar…')),
+      );
       const outcome = await App.page.check(query);
       if (!outcome.ok) {
         result.replaceChildren(el('p', { class: 'field-error' }, outcome.reason));
@@ -76,28 +107,38 @@ function renderOutcome(result: HTMLElement): void {
   const last = App.page.lastCheck;
   if (last === undefined) return;
   const { query, outcome } = last;
-  const candidates = App.page.candidatesExplained(outcome.answer);
+  const candidates =
+    outcome.answer.result.status === 'possible_match' ? outcome.answer.result.candidates : [];
   const canLeave = outcome.answer.result.status !== 'refused';
-  const leave = el('button', { type: 'button' }, 'Leave a request');
+  const leave = el('button', { type: 'button' }, tr('Leave a request', 'Dejar una solicitud'));
   leave.addEventListener('click', () => {
     void leaveRequestFromPage(query, result);
   });
   result.replaceChildren(
     ...compact(
-      el('p', { class: 'result-text' }, outcome.explanation),
+      el('p', { class: 'result-text' }, explainResult(outcome.answer.result, shelterName)),
       candidates.length === 0
         ? null
         : el(
             'ul',
             { class: 'reasons' },
             ...candidates.map((c) =>
-              el('li', {}, `${c.band === 'strong' ? 'Close match' : 'Possible match'}: ${c.why}.`),
+              el(
+                'li',
+                {},
+                `${c.band === 'strong' ? tr('Close match', 'Coincidencia cercana') : tr('Possible match', 'Posible coincidencia')}: ${explainReasons(c.reasons)}.`,
+              ),
             ),
           ),
       el(
         'p',
         { class: outcome.verified ? 'verified' : 'field-error' },
-        outcome.verified ? 'Signed by this place.' : 'Warning: this answer is not signed by this place.',
+        outcome.verified
+          ? tr('Signed by this place.', 'Firmado por este lugar.')
+          : tr(
+              'Warning: this answer is not signed by this place.',
+              'Cuidado: esta respuesta no está firmada por este lugar.',
+            ),
       ),
       canLeave ? leave : null,
     ),
@@ -119,21 +160,29 @@ async function leaveRequestFromPage(
   notifyDesk(info.id, left.code);
   const code = el('p', { class: 'code', tabindex: '-1' }, left.code);
   result.replaceChildren(
-    el('h3', {}, 'Your request is kept'),
+    el('h3', {}, tr('Your request is kept', 'Tu solicitud quedó guardada')),
     el(
       'p',
       {},
-      'Write down this code. Use it here, or give it to anyone helping you, to check for an answer:',
+      tr(
+        'Write down this code. Use it here, or give it to anyone helping you, to check for an answer:',
+        'Anota este código. Úsalo aquí, o dáselo a quien te ayude, para ver si hay respuesta:',
+      ),
     ),
     code,
     el(
       'p',
       { class: 'muted' },
-      'Staff will look for the person and ask them. They decide whether to answer you.',
+      tr(
+        'Staff will look for the person and ask them. They decide whether to answer you.',
+        'El personal buscará a la persona y le preguntará. Ella decide si te responde.',
+      ),
     ),
   );
   code.focus();
 }
+
+let lastStatus: Awaited<ReturnType<typeof App.page.status>> | undefined;
 
 function wireStatus(): void {
   const form = formById('status-form');
@@ -143,18 +192,21 @@ function wireStatus(): void {
     void (async () => {
       const code = field(form, 'code') ?? '';
       const status = await App.page.status(code);
+      lastStatus = status;
       if (!status.ok) {
         result.replaceChildren(el('p', { class: 'field-error' }, status.reason));
         return;
       }
       result.replaceChildren(
         ...compact(
-          el('p', { class: 'result-text' }, status.explanation),
+          el('p', { class: 'result-text' }, explainState(status.status.state)),
           status.status.reply === undefined ? null : el('blockquote', {}, status.status.reply),
           el(
             'p',
             { class: status.verified ? 'verified' : 'field-error' },
-            status.verified ? 'Signed by this place.' : 'Warning: not signed by this place.',
+            status.verified
+              ? tr('Signed by this place.', 'Firmado por este lugar.')
+              : tr('Warning: not signed by this place.', 'Cuidado: no está firmado por este lugar.'),
           ),
         ),
       );
@@ -202,8 +254,18 @@ function searchFromFragment(): void {
   byId('search').scrollIntoView();
 }
 
+startLang();
+document.addEventListener('lazo:lang', () => {
+  void renderFacts();
+  renderOutcome(byId('search-result'));
+  if (lastStatus !== undefined) formById('status-form').requestSubmit();
+});
+
 renderFacts().catch(() => {
-  byId('shelter-name').textContent = 'This shelter could not be reached';
+  byId('shelter-name').textContent = tr(
+    'This shelter could not be reached',
+    'No se pudo contactar a este lugar',
+  );
 });
 wireSearch();
 wireStatus();

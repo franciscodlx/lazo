@@ -1,4 +1,5 @@
 import { PersonQuerySchema, type PersonQuery } from '@lazo/protocol';
+import { tr } from './i18n.ts';
 
 /**
  * How agents describe the person sought, on every Lazo site: flat fields a model fills in
@@ -97,6 +98,6 @@ export function describeSought(query: PersonQuery): string {
       : 'years' in query.age
         ? `, ${query.age.years}`
         : `, ${query.age.min}–${query.age.max}`;
-  const from = query.hometown === undefined ? '' : `, from ${query.hometown}`;
+  const from = query.hometown === undefined ? '' : tr(`, from ${query.hometown}`, `, de ${query.hometown}`);
   return `${name}${age}${from}`;
 }

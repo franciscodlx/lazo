@@ -4,3 +4,7 @@ export * from './verify.ts';
 export * from './handoff.ts';
 export * from './agent-args.ts';
 export * from './assistant.ts';
+export * from './i18n.ts';
+export * from './wav.ts';
+export * from './recorder.ts';
+export * from './voice-tools.ts';

@@ -7,7 +7,7 @@ import {
   type TracingStatus,
 } from '@lazo/protocol';
 import { api, ApiError, type LeftRequest, type Seeker, type ShelterInfo } from './api.ts';
-import { explainReasons, explainResult, explainState, type Refusal } from '@lazo/web-kit';
+import { explainReasons, explainResult, explainState, tr, type Refusal } from '@lazo/web-kit';
 export { toQuery, type PersonArgs, type Refusal } from '@lazo/web-kit';
 
 export interface CheckOutcome {
@@ -88,7 +88,10 @@ export class ShelterPage {
       if (error instanceof ApiError && error.code === 'not_found') {
         return {
           ok: false,
-          reason: 'No request has this code here. Check the code, or ask the shelter that gave it to you.',
+          reason: tr(
+            'No request has this code here. Check the code, or ask the shelter that gave it to you.',
+            'Aquí no hay ninguna solicitud con ese código. Revísalo, o pregunta al lugar que te lo dio.',
+          ),
         };
       }
       return refusal(error);
@@ -124,14 +127,37 @@ export function refusal(error: unknown): Refusal {
   if (error instanceof ApiError) {
     if (error.status === 429) return { ok: false, reason: error.code };
     const reasons: Record<string, string> = {
-      query_too_vague: 'Please give at least one full given name and one full surname, not initials.',
-      contact_required: 'Please say how the person can reach you.',
-      invalid_query: 'Those details are not valid: check the names and the age.',
-      invalid_code: 'That does not look like a Lazo code. Codes look like LZ-7K4Q-9MXT.',
+      query_too_vague: tr(
+        'Please give at least one full given name and one full surname, not initials.',
+        'Escribe al menos un nombre y un apellido completos, no iniciales.',
+      ),
+      contact_required: tr(
+        'Please say how the person can reach you.',
+        'Di cómo te puede localizar la persona.',
+      ),
+      invalid_query: tr(
+        'Those details are not valid: check the names and the age.',
+        'Esos datos no son válidos: revisa los nombres y la edad.',
+      ),
+      invalid_code: tr(
+        'That does not look like a Lazo code. Codes look like LZ-7K4Q-9MXT.',
+        'Eso no parece un código de Lazo. Los códigos son como LZ-7K4Q-9MXT.',
+      ),
     };
-    return { ok: false, reason: reasons[error.code] ?? `The shelter could not do that (${error.code}).` };
+    return {
+      ok: false,
+      reason:
+        reasons[error.code] ??
+        tr(`The shelter could not do that (${error.code}).`, `El lugar no pudo hacerlo (${error.code}).`),
+    };
   }
-  return { ok: false, reason: 'The shelter could not be reached. Check your connection and try again.' };
+  return {
+    ok: false,
+    reason: tr(
+      'The shelter could not be reached. Check your connection and try again.',
+      'No se pudo contactar al lugar. Revisa tu conexión e inténtalo de nuevo.',
+    ),
+  };
 }
 
 /** One page object per page load: the page script and the actions module share it. */

@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { explainReasons, explainResult, explainState } from '../src/index.ts';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { explainReasons, explainResult, explainState, useLang } from '../src/index.ts';
+
+beforeEach(() => {
+  useLang('en');
+});
 
 describe('plain-language explanations', () => {
   it('joins reason codes into one sentence', () => {
@@ -32,5 +36,21 @@ describe('plain-language explanations', () => {
     expect(explainState('reply')).toMatch(/chose to answer/);
     expect(explainState('safe')).toMatch(/safe/);
     expect(explainState('closed')).toMatch(/closed/);
+  });
+});
+
+describe('Spanish explanations', () => {
+  it('explains results and states in the page language', () => {
+    useLang('es');
+    expect(explainState('safe')).toMatch(/está a salvo/);
+    expect(explainResult({ status: 'no_confirmed_match' }, 'Albergue Norte')).toMatch(
+      /^Albergue Norte no puede confirmar/,
+    );
+  });
+
+  it('explains reason codes in Spanish when asked', () => {
+    expect(explainReasons(['given_nickname', 'surname_exact', 'age_consistent'], 'es')).toBe(
+      'el nombre coincide con un apodo común, el apellido es el mismo y la edad coincide',
+    );
   });
 });

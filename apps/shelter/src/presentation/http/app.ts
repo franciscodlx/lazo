@@ -56,6 +56,8 @@ export interface AppOptions {
   readonly limits?: { check: number; status: number; requests: number };
   /** The site-funded model router (llm_router.base_url), mounted at /api/llm/v1 (ADR 0008). */
   readonly llm?: express.Router;
+  /** Speak instead of typing (ADR 0012), mounted at /api/voice. */
+  readonly voice?: express.Router;
 }
 
 const MINUTE = 60_000;
@@ -87,6 +89,7 @@ export function createApp(options: AppOptions): express.Express {
   );
   // The model router takes whole conversations, so it parses its own (larger) bodies first.
   if (options.llm !== undefined) app.use('/api/llm/v1', options.llm);
+  if (options.voice !== undefined) app.use('/api/voice', options.voice);
   app.use(express.json({ limit: '16kb' }));
 
   // --- Public API: any agentic site, any origin (no cookies, no credentials) -------------------
@@ -223,6 +226,7 @@ export function createApp(options: AppOptions): express.Express {
     const made = uc.registerResident.execute({
       person: toPerson(parsed.data),
       findability: parsed.data.findability,
+      clientId: parsed.data.clientId,
     });
     if (!made.ok) {
       res.status(400).json({ error: made.error });

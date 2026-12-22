@@ -23,6 +23,11 @@ export const ResidentInputSchema = z
     sex: z.enum(['female', 'male']).optional(),
     hometown: optionalText(60),
     findability: z.enum(['open', 'ask_first', 'hidden']),
+    /** A registration queued offline carries its device id (ADR 0012). */
+    clientId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{8,64}$/)
+      .optional(),
   })
   .strict();
 

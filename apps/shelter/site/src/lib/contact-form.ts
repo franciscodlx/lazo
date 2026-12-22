@@ -1,6 +1,6 @@
 import type { PersonQuery } from '@lazo/protocol';
 import type { Seeker } from './api.ts';
-import { describeSought, el } from '@lazo/web-kit';
+import { describeSought, el, tr } from '@lazo/web-kit';
 
 export { describeSought };
 
@@ -61,12 +61,15 @@ export function contactForm(options: ContactFormOptions): HTMLFormElement {
       : el(
           'p',
           { class: 'notice' },
-          `The assistant on ${options.caller} asked ${options.shelterName} to take this request. Type your details here, not in the chat: that site only gets a confirmation.`,
+          tr(
+            `The assistant on ${options.caller} asked ${options.shelterName} to take this request. Type your details here, not in the chat: that site only gets a confirmation.`,
+            `El asistente de ${options.caller} le pidió a ${options.shelterName} recibir esta solicitud. Escribe tus datos aquí, no en el chat: ese sitio solo recibe una confirmación.`,
+          ),
         ),
     el(
       'section',
-      { class: 'panel', 'aria-label': 'Who you are looking for' },
-      el('p', {}, el('strong', {}, 'Looking for: '), describeSought(options.sought)),
+      { class: 'panel', 'aria-label': tr('Who you are looking for', 'A quién buscas') },
+      el('p', {}, el('strong', {}, tr('Looking for: ', 'Buscas a: ')), describeSought(options.sought)),
       el(
         'p',
         { class: 'muted' },
@@ -77,41 +80,69 @@ export function contactForm(options: ContactFormOptions): HTMLFormElement {
     el(
       'fieldset',
       {},
-      el('legend', {}, 'How can they reach you?'),
+      el('legend', {}, tr('How can they reach you?', '¿Cómo te pueden localizar?')),
       el(
         'div',
         { class: 'field' },
-        el('label', { for: 'contact-contact' }, 'Phone, email or where to find you (required)'),
+        el(
+          'label',
+          { for: 'contact-contact' },
+          tr(
+            'Phone, email or where to find you (required)',
+            'Teléfono, correo o dónde encontrarte (obligatorio)',
+          ),
+        ),
         contact,
         el(
           'p',
           { id: 'contact-contact-help', class: 'help' },
-          'Only shelter staff see this. It is given to the person if they choose to answer.',
+          tr(
+            'Only shelter staff see this. It is given to the person if they choose to answer.',
+            'Solo lo ve el personal del albergue. Se le da a la persona si decide responder.',
+          ),
         ),
       ),
       el(
         'div',
         { class: 'field' },
-        el('label', { for: 'contact-relationship' }, 'Your relationship to them'),
+        el(
+          'label',
+          { for: 'contact-relationship' },
+          tr('Your relationship to them', 'Tu relación con la persona'),
+        ),
         relationship,
-        el('p', { id: 'contact-relationship-help', class: 'help' }, 'For example: son, neighbour, friend.'),
+        el(
+          'p',
+          { id: 'contact-relationship-help', class: 'help' },
+          tr('For example: son, neighbour, friend.', 'Por ejemplo: hijo, vecina, amigo.'),
+        ),
       ),
       el(
         'div',
         { class: 'field' },
-        el('label', { for: 'contact-message' }, 'A short message for them'),
+        el(
+          'label',
+          { for: 'contact-message' },
+          tr('A short message for them', 'Un mensaje corto para la persona'),
+        ),
         message,
         el(
           'p',
           { id: 'contact-message-help', class: 'help' },
-          `Staff read it to them. Up to ${LIMITS.message} characters.`,
+          tr(
+            `Staff read it to them. Up to ${LIMITS.message} characters.`,
+            `El personal se lo lee. Hasta ${LIMITS.message} caracteres.`,
+          ),
         ),
       ),
     ),
     el(
       'p',
       { class: 'notice warning' },
-      'Shelters never ask for money. Nobody needs to pay to find or release anyone.',
+      tr(
+        'Shelters never ask for money. Nobody needs to pay to find or release anyone.',
+        'Los albergues nunca piden dinero. Nadie tiene que pagar para encontrar o liberar a alguien.',
+      ),
     ),
     el('div', { class: 'actions' }, confirm, decline),
   );
@@ -124,7 +155,10 @@ export function contactForm(options: ContactFormOptions): HTMLFormElement {
       message: message.value.trim(),
     };
     if (seeker.contact.length === 0) {
-      errorLine.textContent = 'Please say how the person can reach you.';
+      errorLine.textContent = tr(
+        'Please say how the person can reach you.',
+        'Di cómo te puede localizar la persona.',
+      );
       errorLine.hidden = false;
       contact.setAttribute('aria-invalid', 'true');
       contact.focus();
@@ -146,12 +180,16 @@ export function askForContact(shelterName: string, sought: PersonQuery): Promise
   return new Promise((resolve) => {
     const dialog = el('dialog', { class: 'contact-dialog', 'aria-labelledby': 'contact-title' });
     let answer: Seeker | undefined;
-    const title = el('h2', { id: 'contact-title', tabindex: '-1' }, `Leave a request with ${shelterName}?`);
+    const title = el(
+      'h2',
+      { id: 'contact-title', tabindex: '-1' },
+      tr(`Leave a request with ${shelterName}?`, `¿Dejar una solicitud en ${shelterName}?`),
+    );
     const form = contactForm({
       shelterName,
       sought,
-      confirmLabel: 'Leave my request',
-      declineLabel: "Don't send",
+      confirmLabel: tr('Leave my request', 'Dejar mi solicitud'),
+      declineLabel: tr("Don't send", 'No enviar'),
       onSubmit: (seeker) => {
         answer = seeker;
         dialog.close();

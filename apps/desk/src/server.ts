@@ -5,7 +5,7 @@
  *   SITE_DIR        the built site (scripts/build-site.ts)
  */
 import { join, resolve } from 'node:path';
-import { llmRouter } from '@lazo/llm-proxy';
+import { llmRouter, voiceRouter } from '@lazo/llm-proxy';
 import { createDeskApp } from './app.ts';
 import { loadSource, pinnedReader, productionProblems } from './config.ts';
 
@@ -29,6 +29,12 @@ const app = createDeskApp({
   placeOrigins: source.places.map((place) => new URL(place.origin).origin),
   directory,
   trustProxy: process.env['TRUST_PROXY'] === '1',
+  voice: voiceRouter({
+    upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',
+    apiKey: process.env['MUSE_API_KEY'],
+    model: process.env['MUSE_TRANSCRIBE_MODEL'] ?? 'muse-voice-transcribe-1.0',
+    perDay: Number(process.env['VOICE_DAILY_CAP'] ?? 500),
+  }),
   llm: llmRouter({
     upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',
     apiKey: process.env['MUSE_API_KEY'],

@@ -19,6 +19,10 @@ export class MemoryResidents implements ResidentRepository {
     return this.byId.get(id);
   }
 
+  byClientId(clientId: string): Resident | undefined {
+    return [...this.byId.values()].find((resident) => resident.clientId === clientId);
+  }
+
   all(): Resident[] {
     return [...this.byId.values()];
   }

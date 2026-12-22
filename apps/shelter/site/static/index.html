@@ -4,26 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{NAME}} · Lazo</title>
-    <meta
-      name="description"
-      content="{{NAME}}: ask whether someone you are looking for may be here, leave a request for them, and see what this place needs. Part of Lazo, family tracing on the open agentic web."
-    />
+    <meta name="description" content="{{NAME}}: ask whether someone you are looking for may be here, leave a request for them, and see what this place needs. Part of Lazo, family tracing on the open agentic web." />
+    <meta name="theme-color" content="{{THEME}}" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="page.js"></script>
     <script type="module" src="site.js"></script>
   </head>
   <body>
-    <a class="skip" href="#search">Skip to the search</a>
+    <a class="skip" href="#search" data-es="Ir a la búsqueda">Skip to the search</a>
     <header class="site-header">
       <div>
-        <p class="eyebrow">
-          <span id="shelter-kind">{{KIND}}</span> · <span id="shelter-locality">{{LOCALITY}}</span>
-        </p>
+        <p class="eyebrow"><span id="shelter-kind">{{KIND}}</span> · <span id="shelter-locality">{{LOCALITY}}</span></p>
         <h1 id="shelter-name">{{NAME}}</h1>
         <p class="muted" id="shelter-operator">{{OPERATOR}}</p>
       </div>
-      <p class="lazo-mark">Lazo</p>
+      <div class="header-side">
+        <div data-lang-toggle></div>
+        <p class="lazo-mark">Lazo</p>
+      </div>
     </header>
 
     <main>
@@ -32,76 +31,76 @@
       </p>
 
       <section id="search" class="panel" aria-labelledby="search-heading">
-        <h2 id="search-heading">Looking for someone?</h2>
-        <p>
+        <h2 id="search-heading" data-es="¿Buscas a alguien?">Looking for someone?</h2>
+        <p data-es="Describe a la persona. Nunca mostramos nuestra lista: solo te decimos si vale la pena dejar una solicitud, y la persona decide si te responde.">
           Describe the person. We never show our list: we only tell you whether it is worth leaving a request,
           and the person decides whether to answer you.
         </p>
         <form id="search-form" novalidate>
           <div class="grid">
             <div class="field">
-              <label for="s-given">Given name(s) <span class="req">(required)</span></label>
+              <label for="s-given"><span data-es="Nombre(s)">Given name(s)</span> <span class="req" data-es="(obligatorio)">(required)</span></label>
               <input id="s-given" name="givenNames" autocomplete="off" required maxlength="60" />
             </div>
             <div class="field">
-              <label for="s-first">First surname <span class="req">(required)</span></label>
+              <label for="s-first"><span data-es="Primer apellido">First surname</span> <span class="req" data-es="(obligatorio)">(required)</span></label>
               <input id="s-first" name="firstSurname" autocomplete="off" required maxlength="40" />
             </div>
             <div class="field">
-              <label for="s-second">Second surname</label>
+              <label for="s-second" data-es="Segundo apellido">Second surname</label>
               <input id="s-second" name="secondSurname" autocomplete="off" maxlength="40" />
             </div>
             <div class="field">
-              <label for="s-age">Age, if you know it</label>
+              <label for="s-age" data-es="Edad, si la sabes">Age, if you know it</label>
               <input id="s-age" name="age" type="number" inputmode="numeric" min="0" max="120" />
             </div>
             <div class="field">
-              <label for="s-sex">Sex</label>
+              <label for="s-sex" data-es="Sexo">Sex</label>
               <select id="s-sex" name="sex">
-                <option value="">Not sure / prefer not to say</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
+                <option value="" data-es="No sé / prefiero no decir">Not sure / prefer not to say</option>
+                <option value="female" data-es="Mujer">Female</option>
+                <option value="male" data-es="Hombre">Male</option>
               </select>
             </div>
             <div class="field">
-              <label for="s-town">Hometown or neighbourhood</label>
+              <label for="s-town" data-es="Lugar de origen o colonia">Hometown or neighbourhood</label>
               <input id="s-town" name="hometown" autocomplete="off" maxlength="60" />
             </div>
           </div>
-          <button type="submit">Ask this place</button>
+          <button type="submit" data-es="Preguntar a este lugar">Ask this place</button>
         </form>
         <div id="search-result" class="result" aria-live="polite"></div>
       </section>
 
       <section class="panel" aria-labelledby="status-heading">
-        <h2 id="status-heading">Already left a request?</h2>
+        <h2 id="status-heading" data-es="¿Ya dejaste una solicitud?">Already left a request?</h2>
         <form id="status-form" class="inline" novalidate>
-          <label for="status-code">Your code</label>
+          <label for="status-code" data-es="Tu código">Your code</label>
           <input id="status-code" name="code" placeholder="LZ-7K4Q-9MXT" autocomplete="off" maxlength="16" />
-          <button type="submit">Check for an answer</button>
+          <button type="submit" data-es="Ver si hay respuesta">Check for an answer</button>
         </form>
         <div id="status-result" class="result" aria-live="polite"></div>
       </section>
 
       <section class="panel" aria-labelledby="facts-heading">
-        <h2 id="facts-heading">About this place</h2>
+        <h2 id="facts-heading" data-es="Sobre este lugar">About this place</h2>
         <dl class="facts">
-          <dt>Address</dt>
+          <dt data-es="Dirección">Address</dt>
           <dd id="fact-address">…</dd>
-          <dt>Hours</dt>
+          <dt data-es="Horario">Hours</dt>
           <dd id="fact-hours">…</dd>
         </dl>
         <div class="columns">
           <div>
-            <h3>Services</h3>
+            <h3 data-es="Servicios">Services</h3>
             <div id="fact-services"></div>
           </div>
           <div>
-            <h3>We need</h3>
+            <h3 data-es="Necesitamos">We need</h3>
             <div id="fact-needs"></div>
           </div>
           <div>
-            <h3>Please do not bring</h3>
+            <h3 data-es="Por favor no traigas">Please do not bring</h3>
             <div id="fact-donotbring"></div>
           </div>
         </div>
@@ -109,15 +108,16 @@
       </section>
 
       <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask the {{NAME}} assistant</h2>
-        <p>
+        <h2 id="assistant-heading"><span data-es="Pregunta al asistente de">Ask the assistant of</span> {{NAME}}</h2>
+        <p data-es="Te dice cómo es este lugar, busca a la persona y deja una solicitud. Cualquier otro sitio agéntico también puede preguntarle. Escríbele en tu idioma.">
           It can tell you about this place, check for the person you are looking for, and leave a request. Any
-          other agentic website can ask it too.
+          other agentic website can ask it too. Write in your own language.
         </p>
-        <p class="assistant-note">
-          Your messages and the facts this page reads go to the AI provider in the settings below. You confirm
-          a request in this place's own form before it is sent; your contact details never go to the AI.
+        <p class="assistant-note" data-es="Tus mensajes y los datos que lee esta página van al proveedor de IA de la configuración de abajo. Confirmas una solicitud en el formulario de este lugar antes de enviarla; tus datos de contacto nunca van a la IA.">
+          Your messages and the facts this page reads go to the AI provider in the settings below. You confirm a
+          request in this place's own form before it is sent; your contact details never go to the AI.
         </p>
+        <div class="voice-tools" data-voice-tools></div>
         <p id="assistant-status" role="status">
           Connecting the assistant… If this message stays, the assistant could not load. The search form above
           works without it.
@@ -135,12 +135,11 @@
 
     <footer class="site-footer">
       <p>
-        Answers from this place are signed with key <code id="key-id">…</code> (<a
-          href=".well-known/lazo-shelter.json"
-          >public key</a
-        >). Its agent network: <a href="agent-manifest.json">agent-manifest.json</a>.
+        <span data-es="Las respuestas de este lugar van firmadas con la llave">Answers from this place are signed with key</span>
+        <code id="key-id">…</code> (<a href=".well-known/lazo-shelter.json" data-es="llave pública">public key</a>).
+        <span data-es="Su red de agentes:">Its agent network:</span> <a href="agent-manifest.json">agent-manifest.json</a>.
       </p>
-      <p><a href="staff">Staff sign-in</a> · Lazo is open source (Apache-2.0).</p>
+      <p><a href="staff" data-es="Acceso del personal">Staff sign-in</a> · <span data-es="Lazo es código abierto (Apache-2.0).">Lazo is open source (Apache-2.0).</span></p>
     </footer>
   </body>
 </html>

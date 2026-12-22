@@ -5,7 +5,7 @@
  */
 import { PERSON_SCHEMA } from '../lib/actions.ts';
 import { contactForm } from '../lib/contact-form.ts';
-import { el } from '@lazo/web-kit';
+import { el, tr } from '@lazo/web-kit';
 import { App, toQuery, type PersonArgs } from '../lib/shelter-page.ts';
 
 interface CallContext {
@@ -49,18 +49,22 @@ export const LeaveRequestWindow = {
     const info = await App.page.info();
     const caller = hostOf(context?.callerOrigin);
     return new Promise<Result>((resolve) => {
-      document.title = `Leave a request · ${info.name}`;
+      document.title = tr(`Leave a request · ${info.name}`, `Dejar una solicitud · ${info.name}`);
       const sheet = el('link', { rel: 'stylesheet', href: new URL('../styles.css', location.href).href });
       document.head.append(sheet);
       const main = el('main', { class: 'window' });
-      const title = el('h1', { tabindex: '-1' }, `Leave a request with ${info.name}`);
+      const title = el(
+        'h1',
+        { tabindex: '-1' },
+        tr(`Leave a request with ${info.name}`, `Dejar una solicitud en ${info.name}`),
+      );
       let done = false;
       const form = contactForm({
         shelterName: info.name,
         sought: query,
         caller,
-        confirmLabel: 'Leave my request',
-        declineLabel: "Don't send",
+        confirmLabel: tr('Leave my request', 'Dejar mi solicitud'),
+        declineLabel: tr("Don't send", 'No enviar'),
         onSubmit: (seeker) => {
           if (done) return;
           done = true;
@@ -68,11 +72,14 @@ export const LeaveRequestWindow = {
             const left = await App.page.leaveRequest(query, args.ref, seeker).catch(() => undefined);
             if (left === undefined) {
               main.replaceChildren(
-                el('h2', {}, 'We could not confirm it'),
+                el('h2', {}, tr('We could not confirm it', 'No pudimos confirmarla')),
                 el(
                   'p',
                   {},
-                  'The connection dropped. Ask staff at the shelter whether your request arrived before sending it again.',
+                  tr(
+                    'The connection dropped. Ask staff at the shelter whether your request arrived before sending it again.',
+                    'Se cortó la conexión. Pregunta al personal del albergue si llegó tu solicitud antes de enviarla otra vez.',
+                  ),
                 ),
               );
               resolve({
@@ -88,13 +95,23 @@ export const LeaveRequestWindow = {
               return;
             }
             main.replaceChildren(
-              el('h2', {}, 'Your request is kept'),
-              el('p', {}, 'Write down this code to check for an answer:'),
+              el('h2', {}, tr('Your request is kept', 'Tu solicitud quedó guardada')),
+              el(
+                'p',
+                {},
+                tr(
+                  'Write down this code to check for an answer:',
+                  'Anota este código para ver si hay respuesta:',
+                ),
+              ),
               el('p', { class: 'code' }, left.code),
               el(
                 'p',
                 { class: 'muted' },
-                `This window closes now. The chat on ${caller} shows the code to you privately.`,
+                tr(
+                  `This window closes now. The chat on ${caller} shows the code to you privately.`,
+                  `Esta ventana se cierra ahora. El chat de ${caller} te muestra el código en privado.`,
+                ),
               ),
             );
             resolve({
@@ -109,8 +126,15 @@ export const LeaveRequestWindow = {
           if (done) return;
           done = true;
           main.replaceChildren(
-            el('h2', {}, 'Not sent'),
-            el('p', {}, `Nothing was sent. This window closes now, and the chat on ${caller} carries on.`),
+            el('h2', {}, tr('Not sent', 'No se envió')),
+            el(
+              'p',
+              {},
+              tr(
+                `Nothing was sent. This window closes now, and the chat on ${caller} carries on.`,
+                `No se envió nada. Esta ventana se cierra ahora y el chat de ${caller} sigue.`,
+              ),
+            ),
           );
           resolve({ ok: false, reason: "The visitor cancelled in the shelter's window. Nothing was sent." });
         },

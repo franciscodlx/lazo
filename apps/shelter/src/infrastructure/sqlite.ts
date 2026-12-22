@@ -28,6 +28,10 @@ export function openDatabase(file: string): Database.Database {
       registered_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS resident_client_ids (
+      client_id TEXT PRIMARY KEY,
+      resident_id TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS tracing_requests (
       id TEXT PRIMARY KEY,
       code TEXT NOT NULL UNIQUE,
@@ -68,6 +72,11 @@ export class SqliteResidents implements ResidentRepository {
   constructor(private readonly db: Database.Database) {}
 
   save(r: Resident): void {
+    if (r.clientId !== undefined) {
+      this.db
+        .prepare('INSERT OR IGNORE INTO resident_client_ids (client_id, resident_id) VALUES (?, ?)')
+        .run(r.clientId, r.id);
+    }
     this.db
       .prepare(
         `INSERT INTO residents (id, person, findability, presence, registered_at, updated_at)
@@ -88,6 +97,13 @@ export class SqliteResidents implements ResidentRepository {
   get(id: string): Resident | undefined {
     const row = this.db.prepare('SELECT * FROM residents WHERE id = ?').get(id) as ResidentRow | undefined;
     return row === undefined ? undefined : toResident(row);
+  }
+
+  byClientId(clientId: string): Resident | undefined {
+    const row = this.db
+      .prepare('SELECT resident_id FROM resident_client_ids WHERE client_id = ?')
+      .get(clientId) as { resident_id: string } | undefined;
+    return row === undefined ? undefined : this.get(row.resident_id);
   }
 
   all(): Resident[] {

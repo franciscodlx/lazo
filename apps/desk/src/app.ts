@@ -7,6 +7,8 @@ export interface DeskOptions {
   readonly siteDir: string;
   /** The site-funded model router, mounted at /api/llm/v1 (ADR 0008). */
   readonly llm?: express.Router;
+  /** Speak instead of typing (ADR 0012), mounted at /api/voice. */
+  readonly voice?: express.Router;
   /** The places' origins: the page fetches their check endpoints and frames their bridges. */
   readonly placeOrigins: readonly string[];
   /** The pinned directory, read when asked: undefined until the places are pinned (ADR 0011). */
@@ -46,6 +48,7 @@ export function createDeskApp(options: DeskOptions): express.Express {
     res.json(directory);
   });
   if (options.llm !== undefined) app.use('/api/llm/v1', options.llm);
+  if (options.voice !== undefined) app.use('/api/voice', options.voice);
   const policy: PagePolicy = { connect: options.placeOrigins, frames: options.placeOrigins };
   serveSite(app, options.siteDir, policy);
   app.use((_req, res) => {

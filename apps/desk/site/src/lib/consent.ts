@@ -1,7 +1,12 @@
 import type { PersonQuery } from '@lazo/protocol';
-import { describeSought, el, type PinnedPlace } from '@lazo/web-kit';
+import { describeSought, el, tr, type PinnedPlace } from '@lazo/web-kit';
 
-const KIND = { shelter: 'shelter', hospital: 'hospital', field_post: 'field post' } as const;
+const kindLabel = (kind: PinnedPlace['kind']) =>
+  ({
+    shelter: tr('shelter', 'albergue'),
+    hospital: tr('hospital', 'hospital'),
+    field_post: tr('field post', 'puesto de socorro'),
+  })[kind];
 
 /**
  * The consent card for a sweep (spec 3.2 "Consent", 5 "Explicit destinations"): it names every
@@ -18,7 +23,10 @@ export function askToContact(
     const title = el(
       'h2',
       { id: 'consent-title', tabindex: '-1' },
-      `Ask ${places.length} places about this person?`,
+      tr(
+        `Ask ${places.length} places about this person?`,
+        `¿Preguntar a ${places.length} lugares por esta persona?`,
+      ),
     );
     const boxes = places.map((place, i) => {
       const box = el('input', { type: 'checkbox', id: `consent-${i}`, checked: '' });
@@ -33,14 +41,14 @@ export function askToContact(
             'label',
             { for: `consent-${i}` },
             el('strong', {}, place.name),
-            ` (${KIND[place.kind]}, ${place.locality}) — ${new URL(place.origin).host}`,
+            ` (${kindLabel(place.kind)}, ${place.locality}) — ${new URL(place.origin).host}`,
           ),
         ),
       };
     });
     let chosen: PinnedPlace[] | undefined;
-    const confirm = el('button', { type: 'button' }, 'Ask these places');
-    const decline = el('button', { type: 'button', class: 'secondary' }, "Don't ask");
+    const confirm = el('button', { type: 'button' }, tr('Ask these places', 'Preguntar a estos lugares'));
+    const decline = el('button', { type: 'button', class: 'secondary' }, tr("Don't ask", 'No preguntar'));
     confirm.addEventListener('click', () => {
       chosen = boxes.filter((b) => b.box.checked).map((b) => b.place);
       dialog.close();
@@ -50,13 +58,23 @@ export function askToContact(
     });
     dialog.append(
       title,
-      el('p', {}, 'Each place gets only this description, never your name, phone or anything else:'),
+      el(
+        'p',
+        {},
+        tr(
+          'Each place gets only this description, never your name, phone or anything else:',
+          'Cada lugar recibe solo esta descripción, nunca tu nombre, teléfono ni nada más:',
+        ),
+      ),
       el('p', { class: 'sent' }, describeSought(query)),
       el('ul', { class: 'consent-places' }, ...boxes.map((b) => b.row)),
       el(
         'p',
         { class: 'muted' },
-        'Answers are checked against each place’s signature. Untick a place to skip it.',
+        tr(
+          'Answers are checked against each place’s signature. Untick a place to skip it.',
+          'Las respuestas se comprueban con la firma de cada lugar. Desmarca un lugar para no preguntarle.',
+        ),
       ),
       el('div', { class: 'actions' }, confirm, decline),
     );

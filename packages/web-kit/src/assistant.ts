@@ -1,3 +1,5 @@
+import { tr } from './i18n.ts';
+
 /**
  * Boots the challenge's reference runtime in a page's assistant section (from the
  * agentify-website template), the same way on every Lazo site. A site may take over the
@@ -62,15 +64,22 @@ export async function mountAssistant(options: MountOptions): Promise<void> {
     if (status) {
       status.textContent = needsKey
         ? (options.keyMessage ??
-          'The assistant needs an AI provider key: add it in AI model settings below. The forms above work without one.')
-        : 'Assistant connected to this page.';
+          tr(
+            'The assistant needs an AI provider key: add it in AI model settings below. The forms above work without one.',
+            'El asistente necesita una clave de un proveedor de IA: agrégala abajo, en la configuración del modelo. Los formularios de arriba funcionan sin ella.',
+          ))
+        : tr('Assistant connected to this page.', 'Asistente conectado a esta página.');
     }
     if (!needsKey) {
       const first = document.querySelector('#ns-msgs .ns-msg.bot');
       if (first) first.textContent = options.greeting;
     }
   } catch (error) {
-    if (status) status.textContent = 'The assistant could not load. You can still use the forms above.';
+    if (status)
+      status.textContent = tr(
+        'The assistant could not load. You can still use the forms above.',
+        'El asistente no pudo cargar. Aún puedes usar los formularios de arriba.',
+      );
     // eslint-disable-next-line no-console -- the only trace a visitor's devtools get of a failed boot
     console.error('Assistant startup failed', error);
   }

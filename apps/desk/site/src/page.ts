@@ -2,18 +2,24 @@
  * The family desk page. Works with no AI model: describe the person once, choose the places to
  * ask, read signed answers, open a place to leave a request, and follow every request here.
  */
-import { byId, compact, el, field, formById, toQuery, type PinnedPlace } from '@lazo/web-kit';
+import { byId, compact, el, field, formById, startLang, toQuery, tr, type PinnedPlace } from '@lazo/web-kit';
 import { App, type RequestView } from './lib/desk.ts';
 import type { PlaceResult } from './lib/sweep.ts';
 
-const KIND = { shelter: 'Shelter', hospital: 'Hospital', field_post: 'Field post' } as const;
+const kindLabel = (kind: PinnedPlace['kind']) =>
+  ({
+    shelter: tr('Shelter', 'Albergue'),
+    hospital: tr('Hospital', 'Hospital'),
+    field_post: tr('Field post', 'Puesto de socorro'),
+  })[kind];
 
-const UNTRUSTED = {
-  wrong_key: 'is not signed by this place',
-  bad_signature: 'has a broken signature',
-  wrong_place: 'is signed for another place',
-  wrong_question: 'answers a different question',
-} as const;
+const untrusted = (check: 'wrong_key' | 'bad_signature' | 'wrong_place' | 'wrong_question') =>
+  ({
+    wrong_key: tr('is not signed by this place', 'no está firmada por este lugar'),
+    bad_signature: tr('has a broken signature', 'tiene una firma rota'),
+    wrong_place: tr('is signed for another place', 'está firmada para otro lugar'),
+    wrong_question: tr('answers a different question', 'responde a otra pregunta'),
+  })[check];
 
 function wireSearch(): void {
   const form = formById('search-form');
@@ -35,9 +41,16 @@ function wireSearch(): void {
         box.replaceChildren(el('p', { class: 'field-error' }, query.reason));
         return;
       }
-      box.replaceChildren(el('p', { class: 'muted' }, 'Waiting for your choice of places…'));
+      box.replaceChildren(
+        el(
+          'p',
+          { class: 'muted' },
+          tr('Waiting for your choice of places…', 'Esperando a que elijas los lugares…'),
+        ),
+      );
       const search = await App.desk.search(query);
-      if ('ok' in search) box.replaceChildren(el('p', { class: 'muted' }, 'Nothing was sent.'));
+      if ('ok' in search)
+        box.replaceChildren(el('p', { class: 'muted' }, tr('Nothing was sent.', 'No se envió nada.')));
     })();
   });
 }
@@ -47,19 +60,38 @@ function renderResults(): void {
   if (search === undefined) return;
   const { summary } = search;
   const headline = summary.refused
-    ? 'Please give at least one full given name and one full surname, not initials.'
+    ? tr(
+        'Please give at least one full given name and one full surname, not initials.',
+        'Escribe al menos un nombre y un apellido completos, no iniciales.',
+      )
     : summary.possible > 0
-      ? `${summary.possible} of ${summary.asked} places may have the person you are looking for. Staff ask the person before anything is shared.`
-      : `None of the ${summary.asked} places can confirm anyone with these details. Leaving a request still helps: it reaches people who chose to be asked first, and people who arrive later.`;
+      ? tr(
+          `${summary.possible} of ${summary.asked} places may have the person you are looking for. Staff ask the person before anything is shared.`,
+          `${summary.possible} de ${summary.asked} lugares podrían tener a la persona que buscas. El personal le pregunta antes de compartir nada.`,
+        )
+      : tr(
+          `None of the ${summary.asked} places can confirm anyone with these details. Leaving a request still helps: it reaches people who chose to be asked first, and people who arrive later.`,
+          `Ninguno de los ${summary.asked} lugares puede confirmar a alguien con estos datos. Dejar una solicitud sí sirve: llega a quienes pidieron que les pregunten primero y a quienes lleguen después.`,
+        );
   byId('results').replaceChildren(
     el('p', { class: 'result-text', role: 'status' }, headline),
     summary.untrusted > 0
       ? el(
           'p',
           { class: 'notice warning' },
-          `${summary.untrusted} answer(s) failed the signature check. Do not trust them, and never pay anyone who contacts you.`,
+          tr(
+            `${summary.untrusted} answer(s) failed the signature check. Do not trust them, and never pay anyone who contacts you.`,
+            `${summary.untrusted} respuesta(s) no pasaron la revisión de firma. No confíes en ellas y nunca le pagues a quien te contacte.`,
+          ),
         )
-      : el('p', { class: 'verified' }, `Every answer is signed by the place it came from.`),
+      : el(
+          'p',
+          { class: 'verified' },
+          tr(
+            `Every answer is signed by the place it came from.`,
+            `Cada respuesta está firmada por el lugar del que viene.`,
+          ),
+        ),
     el('ul', { class: 'place-results' }, ...search.results.map((r) => resultCard(r, search.query))),
   );
 }
@@ -73,7 +105,7 @@ function resultCard(result: PlaceResult, query: Parameters<typeof App.desk.openP
     });
     return button;
   };
-  const header = el('h3', {}, place.name, el('span', { class: 'badge' }, KIND[place.kind]));
+  const header = el('h3', {}, place.name, el('span', { class: 'badge' }, kindLabel(place.kind)));
   const body: (HTMLElement | null)[] = [];
   switch (outcome.kind) {
     case 'answered':
@@ -83,38 +115,78 @@ function resultCard(result: PlaceResult, query: Parameters<typeof App.desk.openP
             'p',
             {},
             outcome.candidates.some((c) => c.band === 'strong')
-              ? 'Someone here may be the person.'
-              : 'Someone here could be the person; the details do not fully agree.',
+              ? tr('Someone here may be the person.', 'Alguien aquí podría ser la persona.')
+              : tr(
+                  'Someone here could be the person; the details do not fully agree.',
+                  'Alguien aquí podría ser la persona; los datos no coinciden del todo.',
+                ),
           ),
           el(
             'ul',
             { class: 'reasons' },
             ...outcome.candidates.map((c) =>
-              el('li', {}, `${c.band === 'strong' ? 'Close match' : 'Possible match'}: ${c.why}.`),
+              el(
+                'li',
+                {},
+                `${c.band === 'strong' ? tr('Close match', 'Coincidencia cercana') : tr('Possible match', 'Posible coincidencia')}: ${c.why}.`,
+              ),
             ),
           ),
-          leave(`Leave a request at ${place.name}`),
+          leave(tr(`Leave a request at ${place.name}`, `Dejar una solicitud en ${place.name}`)),
         );
       } else if (outcome.result.status === 'no_confirmed_match') {
         body.push(
-          el('p', { class: 'muted' }, 'Cannot confirm anyone with these details.'),
-          leave('Leave a request anyway'),
+          el(
+            'p',
+            { class: 'muted' },
+            tr('Cannot confirm anyone with these details.', 'No puede confirmar a nadie con estos datos.'),
+          ),
+          leave(tr('Leave a request anyway', 'Dejar una solicitud de todos modos')),
         );
       } else {
-        body.push(el('p', { class: 'muted' }, 'Needs a full given name and surname.'));
+        body.push(
+          el(
+            'p',
+            { class: 'muted' },
+            tr('Needs a full given name and surname.', 'Necesita nombre y apellido completos.'),
+          ),
+        );
       }
       break;
     case 'untrusted':
       body.push(
-        el('p', { class: 'field-error' }, `Warning: this answer ${UNTRUSTED[outcome.check]}. Ignore it.`),
+        el(
+          'p',
+          { class: 'field-error' },
+          tr(
+            `Warning: this answer ${untrusted(outcome.check)}. Ignore it.`,
+            `Cuidado: esta respuesta ${untrusted(outcome.check)}. Ignórala.`,
+          ),
+        ),
       );
       break;
     case 'limited':
-      body.push(el('p', { class: 'muted' }, 'This place is busy. Try again in a minute.'));
+      body.push(
+        el(
+          'p',
+          { class: 'muted' },
+          tr(
+            'This place is busy. Try again in a minute.',
+            'Este lugar está ocupado. Inténtalo en un minuto.',
+          ),
+        ),
+      );
       break;
     case 'unreachable':
       body.push(
-        el('p', { class: 'muted' }, 'This place did not answer. It may be offline; try again later.'),
+        el(
+          'p',
+          { class: 'muted' },
+          tr(
+            'This place did not answer. It may be offline; try again later.',
+            'Este lugar no respondió. Puede estar sin conexión; inténtalo más tarde.',
+          ),
+        ),
       );
       break;
   }
@@ -133,7 +205,14 @@ async function renderRequests(): Promise<void> {
   const list = byId('requests');
   if (views.length === 0) {
     list.replaceChildren(
-      el('li', { class: 'muted' }, 'No requests yet. When you leave one at a place, its code appears here.'),
+      el(
+        'li',
+        { class: 'muted' },
+        tr(
+          'No requests yet. When you leave one at a place, its code appears here.',
+          'Aún no hay solicitudes. Cuando dejes una en un lugar, su código aparece aquí.',
+        ),
+      ),
     );
     return;
   }
@@ -141,29 +220,45 @@ async function renderRequests(): Promise<void> {
 }
 
 function requestRow(view: RequestView): HTMLElement {
-  const forget = el('button', { type: 'button', class: 'secondary' }, 'Remove from this list');
+  const forget = el(
+    'button',
+    { type: 'button', class: 'secondary' },
+    tr('Remove from this list', 'Quitar de esta lista'),
+  );
   forget.addEventListener('click', () => {
     App.desk.forget(view.request.shelterId, view.request.code);
   });
   const status = view.status;
   let state: HTMLElement;
-  if (status === undefined) state = el('p', { class: 'muted' }, 'Not checked yet.');
+  if (status === undefined) state = el('p', { class: 'muted' }, tr('Not checked yet.', 'Aún no revisada.'));
   else if (status.kind !== 'status') {
     state = el(
       'p',
       { class: 'muted' },
       status.kind === 'unknown_code'
-        ? 'The place does not know this code.'
+        ? tr('The place does not know this code.', 'El lugar no conoce este código.')
         : status.kind === 'untrusted'
-          ? 'Warning: the answer was not signed by this place.'
-          : 'The place did not answer.',
+          ? tr(
+              'Warning: the answer was not signed by this place.',
+              'Cuidado: la respuesta no está firmada por este lugar.',
+            )
+          : tr('The place did not answer.', 'El lugar no respondió.'),
     );
   } else {
     const words = {
-      waiting: 'Open: staff will look for the person and ask them.',
-      reply: 'The person chose to answer you:',
-      safe: 'The person is safe. They chose not to share where they are.',
-      closed: 'Closed: the place could not put you in touch through this request.',
+      waiting: tr(
+        'Open: staff will look for the person and ask them.',
+        'Abierta: el personal buscará a la persona y le preguntará.',
+      ),
+      reply: tr('The person chose to answer you:', 'La persona decidió responderte:'),
+      safe: tr(
+        'The person is safe. They chose not to share where they are.',
+        'La persona está a salvo. Decidió no decir dónde está.',
+      ),
+      closed: tr(
+        'Closed: the place could not put you in touch through this request.',
+        'Cerrada: el lugar no pudo ponerte en contacto por esta solicitud.',
+      ),
     } as const;
     state = el(
       'div',
@@ -183,7 +278,10 @@ function requestRow(view: RequestView): HTMLElement {
     el(
       'p',
       {},
-      `At ${view.place?.name ?? view.request.shelterId} · code `,
+      tr(
+        `At ${view.place?.name ?? view.request.shelterId} · code `,
+        `En ${view.place?.name ?? view.request.shelterId} · código `,
+      ),
       el('code', {}, view.request.code),
     ),
     state,
@@ -200,16 +298,22 @@ function wireRequests(): void {
     event.preventDefault();
     const shelterId = field(form, 'place') ?? '';
     const code = (field(form, 'code') ?? '').toUpperCase();
-    void App.desk.remember(shelterId, code, field(form, 'sought') ?? 'Request added by hand').then(() => {
-      form.reset();
-    });
+    void App.desk
+      .remember(
+        shelterId,
+        code,
+        field(form, 'sought') ?? tr('Request added by hand', 'Solicitud agregada a mano'),
+      )
+      .then(() => {
+        form.reset();
+      });
   });
 }
 
 async function renderPlaces(): Promise<void> {
   const { places } = await App.desk.directory();
   byId('place-count').textContent = String(places.length);
-  byId('ask-button').textContent = `Ask ${places.length} places`;
+  byId('ask-button').textContent = tr(`Ask ${places.length} places`, `Preguntar a ${places.length} lugares`);
   byId('places').replaceChildren(...places.map(placeRow));
   const select = byId('add-place');
   select.replaceChildren(...places.map((place) => el('option', { value: place.id }, place.name)));
@@ -220,7 +324,7 @@ function placeRow(place: PinnedPlace): HTMLElement {
     'tr',
     {},
     el('td', {}, el('a', { href: `${place.origin}/` }, place.name)),
-    el('td', {}, KIND[place.kind]),
+    el('td', {}, kindLabel(place.kind)),
     el('td', {}, place.locality),
     el('td', {}, el('code', {}, place.keyId)),
   );
@@ -231,6 +335,12 @@ App.desk.onChange(() => {
   void renderRequests();
 });
 App.desk.listenForCodes();
+startLang();
+document.addEventListener('lazo:lang', () => {
+  renderResults();
+  void renderRequests();
+  void renderPlaces();
+});
 wireSearch();
 wireRequests();
 void renderPlaces();

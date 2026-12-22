@@ -42,6 +42,10 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
   before any deploy. **Never deploy (`pnpm deploy:homelab`) unless the user asks.** Production refusals live in
   `productionProblems` (shelter `infrastructure/config.ts`, desk `src/config.ts`), with tests.
 - CI stub comes from `~/Dev/ci/github-franciscodlx/callers/lazo` (edit there, then `scripts/install-callers.sh lazo <repo> --apply`).
+- **Field-ready (ADR 0012):** every visible text in both languages: `data-es` in HTML, `tr(en, es)` in code; tests pin
+  English (`test/setup.ts`, `useLang`) because Node reads the machine's language. The staff service worker caches only
+  the console (list from esbuild's metafile); offline registrations go through `registerOrQueue` with a `clientId`.
+  Anything that loads a script URL under Trusted Types uses the runtime's `trustedScriptUrl`.
 - After changing `directory/*.json` or a place's key: `pnpm --filter @lazo/desk pin` then rebuild the desk.
 - Ports: 7330 (desk), 7331–7333 (demo places), 7336–7339 (E2E stack).
 

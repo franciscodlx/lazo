@@ -1,0 +1,11 @@
+{
+  "name": "Lazo staff · {{NAME}}",
+  "short_name": "Lazo staff",
+  "description": "Register people who arrive, answer families' requests, and let the person decide. Works offline: registrations wait on the device.",
+  "start_url": "staff",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "{{THEME}}",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

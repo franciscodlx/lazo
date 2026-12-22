@@ -14,58 +14,76 @@
     <script type="module" src="site.js"></script>
   </head>
   <body>
-    <a class="skip" href="#search">Skip to the search</a>
+    <a class="skip" href="#search" data-es="Ir a la búsqueda">Skip to the search</a>
     <header class="site-header hero">
       <div>
-        <p class="eyebrow">Lazo · family tracing on the open web</p>
-        <h1>Find your people after a disaster</h1>
-        <p class="lead">
+        <p class="eyebrow" data-es="Lazo · búsqueda de familiares en la web abierta">
+          Lazo · family tracing on the open web
+        </p>
+        <h1 data-es="Encuentra a los tuyos después de un desastre">Find your people after a disaster</h1>
+        <p
+          class="lead"
+          data-es="Describe una vez a quién buscas. Preguntamos a cada albergue, hospital y puesto de socorro, comprobamos que cada respuesta venga de verdad de ellos, y la persona encontrada decide si te responde."
+        >
           Describe who you are looking for once. We ask every shelter, hospital and field post, check that
           each answer really comes from them, and the person who is found decides whether to answer you.
         </p>
       </div>
+      <div class="header-side"><div data-lang-toggle></div></div>
     </header>
 
     <main>
-      <p class="notice warning" role="note">
+      <p
+        class="notice warning"
+        role="note"
+        data-es="Nadie tiene que pagar para encontrar o liberar a alguien. Si alguien te pide dinero, una transferencia, una tarjeta de regalo o saldo, es una estafa: cuelga y denúncialo."
+      >
         Nobody needs to pay to find or release anyone. If someone asks you for money, a transfer, a gift card
         or phone credit, it is a scam: hang up and report it.
       </p>
 
       <section id="search" class="panel" aria-labelledby="search-heading">
-        <h2 id="search-heading">Who are you looking for?</h2>
-        <p>
+        <h2 id="search-heading" data-es="¿A quién buscas?">Who are you looking for?</h2>
+        <p
+          data-es="Nunca vemos una lista de personas, y tú tampoco: cada lugar solo dice si vale la pena dejar una solicitud. Antes de enviar nada, ves exactamente qué va a qué lugar."
+        >
           We never see a list of people, and neither do you: each place only says whether it is worth leaving
           a request. Before anything is sent, you see exactly what goes to which place.
         </p>
         <form id="search-form" novalidate>
           <div class="grid">
             <div class="field">
-              <label for="s-given">Given name(s) <span class="req">(required)</span></label>
+              <label for="s-given"
+                ><span data-es="Nombre(s)">Given name(s)</span>
+                <span class="req" data-es="(obligatorio)">(required)</span></label
+              >
               <input id="s-given" name="givenNames" autocomplete="off" required maxlength="60" />
             </div>
             <div class="field">
-              <label for="s-first">First surname <span class="req">(required)</span></label>
+              <label for="s-first"
+                ><span data-es="Primer apellido">First surname</span>
+                <span class="req" data-es="(obligatorio)">(required)</span></label
+              >
               <input id="s-first" name="firstSurname" autocomplete="off" required maxlength="40" />
             </div>
             <div class="field">
-              <label for="s-second">Second surname</label>
+              <label for="s-second" data-es="Segundo apellido">Second surname</label>
               <input id="s-second" name="secondSurname" autocomplete="off" maxlength="40" />
             </div>
             <div class="field">
-              <label for="s-age">Age, if you know it</label>
+              <label for="s-age" data-es="Edad, si la sabes">Age, if you know it</label>
               <input id="s-age" name="age" type="number" inputmode="numeric" min="0" max="120" />
             </div>
             <div class="field">
-              <label for="s-sex">Sex</label>
+              <label for="s-sex" data-es="Sexo">Sex</label>
               <select id="s-sex" name="sex">
-                <option value="">Not sure / prefer not to say</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
+                <option value="" data-es="No sé / prefiero no decir">Not sure / prefer not to say</option>
+                <option value="female" data-es="Mujer">Female</option>
+                <option value="male" data-es="Hombre">Male</option>
               </select>
             </div>
             <div class="field">
-              <label for="s-town">Hometown or neighbourhood</label>
+              <label for="s-town" data-es="Lugar de origen o colonia">Hometown or neighbourhood</label>
               <input id="s-town" name="hometown" autocomplete="off" maxlength="60" />
             </div>
           </div>
@@ -75,36 +93,52 @@
       </section>
 
       <section class="panel" aria-labelledby="requests-heading">
-        <h2 id="requests-heading">My requests (<span id="requests-count">0</span>)</h2>
-        <p class="muted">
+        <h2 id="requests-heading">
+          <span data-es="Mis solicitudes">My requests</span> (<span id="requests-count">0</span>)
+        </h2>
+        <p
+          class="muted"
+          data-es="Se guardan solo en este navegador. Lazo no tiene ningún servidor que sepa a quién buscas."
+        >
           Kept only in this browser. Lazo has no server that knows whom you are looking for.
         </p>
-        <button type="button" id="refresh-requests">Check for answers</button>
+        <button type="button" id="refresh-requests" data-es="Ver si hay respuestas">Check for answers</button>
         <ul id="requests" class="requests"></ul>
         <details>
-          <summary>Add a code you got elsewhere</summary>
+          <summary data-es="Agregar un código que te dieron en otro lado">
+            Add a code you got elsewhere
+          </summary>
           <form id="add-code-form" class="inline" novalidate>
-            <label for="add-place">Place</label>
+            <label for="add-place" data-es="Lugar">Place</label>
             <select id="add-place" name="place"></select>
-            <label for="add-code">Code</label>
+            <label for="add-code" data-es="Código">Code</label>
             <input id="add-code" name="code" placeholder="LZ-7K4Q-9MXT" maxlength="16" autocomplete="off" />
-            <label for="add-sought">For</label>
+            <label for="add-sought" data-es="Para">For</label>
             <input id="add-sought" name="sought" maxlength="120" autocomplete="off" />
-            <button type="submit">Add</button>
+            <button type="submit" data-es="Agregar">Add</button>
           </form>
         </details>
       </section>
 
       <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Or tell our assistant, in your own words</h2>
-        <p>
-          Write as you would to a friend, in any language: "I can't find my grandmother Lupe, she is about 70
-          and lives in Aragón". It asks the places for you and can leave requests in each place's own window.
+        <h2 id="assistant-heading" data-es="O cuéntaselo al asistente, con tus palabras">
+          Or tell our assistant, in your own words
+        </h2>
+        <p
+          data-es="Escribe o habla como lo harías con alguien de confianza, en cualquier idioma: «No encuentro a mi abuela Lupe, tiene como 70 años y vive en Aragón». Pregunta a los lugares por ti y puede dejar solicitudes en la ventana de cada lugar."
+        >
+          Write or speak as you would to a friend, in any language: "I can't find my grandmother Lupe, she is
+          about 70 and lives in Aragón". It asks the places for you and can leave requests in each place's own
+          window.
         </p>
-        <p class="assistant-note">
+        <p
+          class="assistant-note"
+          data-es="Tus mensajes van al modelo de IA de la configuración de abajo (lo paga este sitio, a menos que agregues tu propia clave). Tu nombre y teléfono se escriben solo en la ventana de cada lugar y nunca van a la IA."
+        >
           Your messages go to the AI model in the settings below (paid by this site unless you add your own
           key). Your name and phone are typed only in each place's own window and never go to the AI.
         </p>
+        <div class="voice-tools" data-voice-tools></div>
         <p id="assistant-status" role="status">
           Connecting the assistant… If this message stays, the assistant could not load. The search form above
           works without it.
@@ -120,39 +154,63 @@
       </section>
 
       <section class="panel" aria-labelledby="how-heading">
-        <h2 id="how-heading">How Lazo protects the people you are looking for</h2>
+        <h2 id="how-heading" data-es="Cómo protege Lazo a las personas que buscas">
+          How Lazo protects the people you are looking for
+        </h2>
         <ul class="principles">
           <li>
-            <strong>No central list.</strong> Each place keeps its own list on its own site. There is no
-            database to leak, sell or shut down.
+            <strong data-es="Sin lista central.">No central list.</strong>
+            <span
+              data-es="Cada lugar guarda su propia lista en su propio sitio. No hay base de datos que filtrar, vender o apagar."
+              >Each place keeps its own list on its own site. There is no database to leak, sell or shut
+              down.</span
+            >
           </li>
           <li>
-            <strong>The person decides.</strong> Staff ask them first. They can answer, say only that they are
-            safe, or stay unseen.
+            <strong data-es="La persona decide.">The person decides.</strong>
+            <span
+              data-es="El personal le pregunta primero. Puede responder, decir solo que está a salvo, o no aparecer."
+              >Staff ask them first. They can answer, say only that they are safe, or stay unseen.</span
+            >
           </li>
           <li>
-            <strong>Children are never shown.</strong> A child is reunited through staff, who check the family
-            first.
+            <strong data-es="A los niños nunca se les muestra.">Children are never shown.</strong>
+            <span
+              data-es="Un niño se reúne con su familia a través del personal, que primero verifica a la familia."
+              >A child is reunited through staff, who check the family first.</span
+            >
           </li>
           <li>
-            <strong>Answers are signed.</strong> Each place signs its answers; this page checks the signature
-            against the key it knows for that place.
+            <strong data-es="Las respuestas van firmadas.">Answers are signed.</strong>
+            <span
+              data-es="Cada lugar firma sus respuestas; esta página comprueba la firma con la llave que conoce de ese lugar."
+              >Each place signs its answers; this page checks the signature against the key it knows for that
+              place.</span
+            >
           </li>
           <li>
-            <strong>Your contact stays out of the AI.</strong> You type it only in the place's own window.
+            <strong data-es="Tu contacto no pasa por la IA.">Your contact stays out of the AI.</strong>
+            <span data-es="Lo escribes solo en la ventana del propio lugar."
+              >You type it only in the place's own window.</span
+            >
           </li>
         </ul>
       </section>
 
       <section class="panel" aria-labelledby="places-heading">
-        <h2 id="places-heading">Places this desk asks (<span id="place-count">0</span>)</h2>
+        <h2 id="places-heading">
+          <span data-es="Lugares a los que pregunta este escritorio">Places this desk asks</span> (<span
+            id="place-count"
+            >0</span
+          >)
+        </h2>
         <table>
           <thead>
             <tr>
-              <th scope="col">Place</th>
-              <th scope="col">Kind</th>
-              <th scope="col">Area</th>
-              <th scope="col">Pinned key</th>
+              <th scope="col" data-es="Lugar">Place</th>
+              <th scope="col" data-es="Tipo">Kind</th>
+              <th scope="col" data-es="Zona">Area</th>
+              <th scope="col" data-es="Llave fijada">Pinned key</th>
             </tr>
           </thead>
           <tbody id="places"></tbody>
@@ -164,6 +222,10 @@
         </p>
       </section>
     </main>
-    <footer class="site-footer"><p>Lazo is open source (Apache-2.0). Demo places are fictional.</p></footer>
+    <footer class="site-footer">
+      <p data-es="Lazo es código abierto (Apache-2.0). Los lugares de la demo son ficticios.">
+        Lazo is open source (Apache-2.0). Demo places are fictional.
+      </p>
+    </footer>
   </body>
 </html>

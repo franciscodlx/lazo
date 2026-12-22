@@ -15,6 +15,7 @@ export interface ShelterProfile {
 export interface ResidentRepository {
   save(resident: Resident): void;
   get(id: string): Resident | undefined;
+  byClientId(clientId: string): Resident | undefined;
   all(): Resident[];
 }
 

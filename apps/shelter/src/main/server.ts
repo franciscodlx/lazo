@@ -5,7 +5,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { llmRouter } from '@lazo/llm-proxy';
+import { llmRouter, voiceRouter } from '@lazo/llm-proxy';
 import { shelterIdentity } from '../application/shelter-info.ts';
 import { loadShelterConfig, productionProblems } from '../infrastructure/config.ts';
 import { loadOrCreateKeys } from '../infrastructure/keys.ts';
@@ -83,6 +83,12 @@ const app = createApp({
   siteDir,
   trustProxy: process.env['TRUST_PROXY'] === '1',
   secureCookies: production,
+  voice: voiceRouter({
+    upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',
+    apiKey: process.env['MUSE_API_KEY'],
+    model: process.env['MUSE_TRANSCRIBE_MODEL'] ?? 'muse-voice-transcribe-1.0',
+    perDay: Number(process.env['VOICE_DAILY_CAP'] ?? 500),
+  }),
   llm: llmRouter({
     upstream: process.env['MUSE_BASE_URL'] ?? 'https://api.meta.ai/v1',
     apiKey: process.env['MUSE_API_KEY'],
