@@ -27,6 +27,38 @@ found decides** whether, and how, to be contacted.
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) on the
 [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md).
 
+## For judges
+
+**Live:** the family desk at **https://lazo.franciscodlx.dev**, and three fictional places, each its
+own agentic website and origin:
+[Albergue Deportivo Norte](https://lazo-albergue-norte.franciscodlx.dev) ·
+[Hospital Comunitario Sur](https://lazo-hospital-sur.franciscodlx.dev) ·
+[Puesto de Socorro Xochimilco](https://lazo-puesto-xochimilco.franciscodlx.dev).
+All four pass the official Stage 1 check (`pnpm conformance <url>`). No key needed: the sites pay
+for Meta Muse; you can also bring your own key in ⚙ AI model settings.
+
+In two minutes:
+
+1. On the desk, search for **Ximena Báez Quiroz, 34** → one consent card → the field post, which
+   wrote her down by ear as "Jimena Vaes Kiroz", answers with a signed _close match_ and the reasons.
+2. Search for **María Guadalupe Hernández López, 67**: she is at the shelter as "Lupe Hernandes" but
+   chose _ask me first_, so every answer looks like "nobody here" — yet a request reaches her.
+3. Tell the assistant, in Spanish or English: _"Busco a mi prima Ximena Báez Quiroz, tiene 34 años"_,
+   then _"Déjale una solicitud en el puesto de Xochimilco"_: the field post's own network runs in
+   your browser and opens its own window for your contact.
+4. Call a place from any agentic site: `https://lazo-albergue-norte.franciscodlx.dev/albergue_norte`.
+
+![Architecture](docs/architecture.png)
+
+|                                                                                                                         |                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| ![One consent card names every place and what it receives](docs/screenshots/02-consent-card.png)                        | ![Signed answers, explained](docs/screenshots/03-signed-results.png)                  |
+| ![The family types their contact in the place's own window](docs/screenshots/04-leave-request-in-the-places-window.png) | ![Staff check rows read from a list](docs/screenshots/05-staff-intake-drafts.png)     |
+| ![The person found decides](docs/screenshots/06-the-person-decides.png)                                                 | ![The reply reaches the family](docs/screenshots/07-the-reply-reaches-the-family.png) |
+| ![In Spanish](docs/screenshots/08-desk-in-spanish.png)                                                                  | ![The staff console offline](docs/screenshots/09-staff-console-offline.png)           |
+
+Submission text: [docs/SUBMISSION.md](docs/SUBMISSION.md) · video script: [docs/VIDEO.md](docs/VIDEO.md).
+
 ## Try it
 
 ```shell
@@ -58,6 +90,7 @@ pnpm check     # types, lint, format, unit + integration tests (147)
 pnpm e2e       # Playwright + axe (WCAG 2.2 AA): 4 sites on their own origins, desktop and phone
 pnpm conformance http://localhost:7330/ --local-site   # the judges' Stage 1 check (pnpm dev running)
 pnpm container:smoke   # the production image, tested as deployed
+pnpm screenshots       # regenerates docs/screenshots/
 ```
 
 Deploying: [docs/DEPLOY.md](docs/DEPLOY.md).

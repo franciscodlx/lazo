@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <title>Lazo architecture: a family desk and independent places on the open agentic web</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#3b3a38"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1e6b3a"/>
+    </marker>
+    <style>
+      .box { fill: #fff; stroke: #cfc6ba; stroke-width: 2; }
+      .origin { fill: #faf7f2; stroke-width: 3; }
+      .title { font-size: 22px; font-weight: 800; fill: #1d1b19; }
+      .h { font-size: 17px; font-weight: 700; fill: #1d1b19; }
+      .t { font-size: 14.5px; fill: #3b3a38; }
+      .s { font-size: 13px; fill: #5b5650; }
+      .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; fill: #fff; }
+      .line { stroke: #3b3a38; stroke-width: 2.2; fill: none; }
+      .green { stroke: #1e6b3a; stroke-width: 2.6; fill: none; }
+      .dash { stroke-dasharray: 7 6; }
+      .label { font-size: 13px; fill: #1d1b19; font-weight: 600; }
+    </style>
+  </defs>
+  <rect width="1600" height="960" fill="#f3eee6"/>
+  <text x="40" y="52" class="title">Lazo — family tracing as a federation of open agentic websites</text>
+  <text x="40" y="80" class="s">No central registry. Each place keeps its own list; the family's browser asks them all; the person found decides. MVP Profile 0.3.</text>
+
+  <!-- Family browser / desk origin -->
+  <rect x="40" y="110" width="640" height="560" rx="18" class="origin" stroke="#23395b"/>
+  <rect x="40" y="110" width="400" height="32" rx="16" fill="#23395b"/>
+  <text x="58" y="132" class="tag">FAMILY'S BROWSER · lazo.franciscodlx.dev</text>
+
+  <rect x="66" y="160" width="588" height="96" rx="12" class="box"/>
+  <text x="84" y="188" class="h">Family desk page (works with no AI)</text>
+  <text x="84" y="212" class="t">Describe the person once · "My requests" kept in localStorage</text>
+  <text x="84" y="234" class="t">Spanish / English · speak instead of typing · read answers aloud</text>
+
+  <rect x="66" y="272" width="588" height="150" rx="12" class="box"/>
+  <text x="84" y="300" class="h">Reference runtime (unchanged) · agent network lazo_desk</text>
+  <text x="84" y="324" class="t">lazo_desk + lazo_guide · website_search_places · website_remember_request</text>
+  <text x="84" y="346" class="t">one partner tool per place (albergue_norte, hospital_sur, puesto_xochimilco)</text>
+  <text x="84" y="368" class="t">sly_data: tracing_code comes back from partners, never to a model</text>
+  <text x="84" y="398" class="s">Partner networks run HERE, in the family's browser, on the desk's router (spec §3.2)</text>
+
+  <rect x="66" y="438" width="288" height="210" rx="12" class="box"/>
+  <text x="84" y="466" class="h">Sweep, by code</text>
+  <text x="84" y="490" class="t">1. one consent card: every</text>
+  <text x="84" y="510" class="t">    origin + exactly what is sent</text>
+  <text x="84" y="532" class="t">2. POST /api/check to each place</text>
+  <text x="84" y="554" class="t">3. checkAnswer: Ed25519 vs the</text>
+  <text x="84" y="574" class="t">    pinned key, place id, question</text>
+  <text x="84" y="596" class="t">    digest — or "ignore this answer"</text>
+  <text x="84" y="628" class="s">No 4-partner limit: 50 places OK</text>
+
+  <rect x="370" y="438" width="284" height="210" rx="12" class="box"/>
+  <text x="388" y="466" class="h">Thin desk server</text>
+  <text x="388" y="490" class="t">static site · /directory.json</text>
+  <text x="388" y="512" class="t">(keys pinned after start)</text>
+  <text x="388" y="534" class="t">/api/llm/v1 site-funded Muse</text>
+  <text x="388" y="556" class="t">/api/voice Muse speech-to-text</text>
+  <text x="388" y="586" class="s">Stores nothing about families.</text>
+  <text x="388" y="606" class="s">BYOK: Otari / OpenRouter / any</text>
+  <text x="388" y="626" class="s">OpenAI-compatible router.</text>
+
+  <!-- Muse -->
+  <rect x="40" y="700" width="640" height="88" rx="18" fill="#fff" stroke="#6a4bc4" stroke-width="3"/>
+  <text x="62" y="734" class="h">Meta Muse (muse-spark-1.3, ASR)</text>
+  <text x="62" y="758" class="t">pinned model, low reasoning effort, token cap, per-visitor and daily limits</text>
+  <text x="62" y="778" class="s">Visitor's own key never reaches a place or the site</text>
+  <path d="M512 648 L512 700" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Places -->
+  <g>
+    <rect x="860" y="110" width="700" height="250" rx="18" class="origin" stroke="#7a2e1f"/>
+    <rect x="860" y="110" width="430" height="32" rx="16" fill="#7a2e1f"/>
+    <text x="878" y="132" class="tag">PLACE ORIGIN · lazo-albergue-norte.franciscodlx.dev</text>
+    <rect x="884" y="158" width="320" height="182" rx="12" class="box"/>
+    <text x="902" y="186" class="h">Shelter Kit site (no AI needed)</text>
+    <text x="902" y="210" class="t">search · status by code · needs</text>
+    <text x="902" y="232" class="t">network: shelter_desk + family_guide</text>
+    <text x="902" y="254" class="t">bridge: check_person, info → "*"</text>
+    <text x="902" y="276" class="t">leave_request → own window, desk only</text>
+    <text x="902" y="306" class="s">Ed25519 key: /.well-known/lazo-shelter.json</text>
+    <text x="902" y="326" class="s">CORS on agent files only · strict CSP + TT</text>
+    <rect x="1222" y="158" width="314" height="182" rx="12" class="box"/>
+    <text x="1240" y="186" class="h">Private list (SQLite)</text>
+    <text x="1240" y="210" class="t">@lazo/match decides, explains</text>
+    <text x="1240" y="232" class="t">disclose · relay · never (ADR 0002)</text>
+    <text x="1240" y="254" class="t">children never disclosed</text>
+    <text x="1240" y="276" class="t">answers signed, ≤ 2 opaque refs</text>
+    <text x="1240" y="306" class="s">Staff console: photo / voice / text</text>
+    <text x="1240" y="326" class="s">intake (Muse) · offline queue · alerts</text>
+  </g>
+  <rect x="860" y="380" width="700" height="78" rx="18" class="origin" stroke="#1f4e79"/>
+  <text x="884" y="414" class="h">Hospital Comunitario Sur · lazo-hospital-sur.franciscodlx.dev</text>
+  <text x="884" y="440" class="s">Same Shelter Kit, its own origin, key and list</text>
+  <rect x="860" y="476" width="700" height="78" rx="18" class="origin" stroke="#2f5d2f"/>
+  <text x="884" y="510" class="h">Puesto de Socorro Xochimilco · lazo-puesto-xochimilco.franciscodlx.dev</text>
+  <text x="884" y="536" class="s">Any agentic website (a city portal, a newspaper) can call these networks too</text>
+
+  <!-- The person decides -->
+  <rect x="860" y="580" width="700" height="208" rx="18" fill="#fff" stroke="#1e6b3a" stroke-width="3"/>
+  <text x="884" y="614" class="h">The person found decides — on staff's device, in Spanish and English</text>
+  <text x="884" y="642" class="t">"Alguien te está buscando" → answer (typed or dictated) · only "I am safe" ·</text>
+  <text x="884" y="664" class="t">no contact · "this is not me"</text>
+  <text x="884" y="694" class="t">The family sees only coarse, signed states: waiting · reply · safe · closed</text>
+  <text x="884" y="716" class="t">"Ask me first" looks exactly like "nobody here" to any search.</text>
+  <text x="884" y="752" class="s">Family contact typed only in the place's window · reply returns as sly_data</text>
+  <text x="884" y="772" class="s">Answers verified in the browser: an impostor cannot answer as a shelter</text>
+
+  <!-- Arrows: from the family's browser to each place's origin -->
+  <path d="M680 470 C 760 470, 780 250, 860 250" class="green" marker-end="url(#arrow-green)"/>
+  <path d="M680 500 C 770 500, 790 420, 860 420" class="green" marker-end="url(#arrow-green)"/>
+  <path d="M680 530 C 770 530, 790 515, 860 515" class="green" marker-end="url(#arrow-green)"/>
+  <text x="694" y="596" class="label">signed</text>
+  <text x="694" y="614" class="label">/api/check ×N</text>
+  <text x="694" y="632" class="label">(the sweep)</text>
+  <path d="M680 330 C 760 330, 790 300, 860 300" class="line dash" marker-end="url(#arrow)"/>
+  <text x="694" y="190" class="label">consent card,</text>
+  <text x="694" y="208" class="label">then the place's</text>
+  <text x="694" y="226" class="label">network + bridge</text>
+  <text x="694" y="244" class="label">run here (dashed)</text>
+
+  <!-- Footer -->
+  <text x="40" y="840" class="h">Open source building blocks</text>
+  <text x="40" y="868" class="t">@lazo/match — explainable matching for Spanish and English names (two surnames, nicknames, phonetics, estimated ages)</text>
+  <text x="40" y="892" class="t">@lazo/protocol — signed answers, tracing codes, the accepted audio format · Shelter Kit — any shelter's agentic site in one command</text>
+  <text x="40" y="916" class="t">@lazo/llm-proxy — site-funded, capped OpenAI-compatible router + voice · @lazo/web-kit — Trusted-Types-safe DOM, consent, hand-off, i18n</text>
+  <text x="40" y="940" class="s">One hardened Docker image, four https origins on a homelab behind a Cloudflare tunnel · Stage 1 conformance: PASS on all four</text>
+</svg>

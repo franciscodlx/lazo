@@ -1,0 +1,145 @@
+# Devpost submission — Lazo
+
+> Copy each section into the matching Devpost field. Fill the `{{…}}` placeholders before submitting.
+
+**Project name:** Lazo
+**Tagline:** Reconnecting families after disasters: every shelter is an agentic website, and the person who is found decides.
+**Site URL:** https://lazo.franciscodlx.dev
+**Video:** {{YOUTUBE_URL}}
+**Code:** {{GITHUB_URL}} (Apache-2.0)
+
+## Inspiration
+
+After an earthquake, a flood or a fire, people end up in dozens of places at once: municipal
+shelters, schools, churches, hospitals, field posts. Each keeps its own list — on paper, in a
+spreadsheet, in a Facebook post. Families phone place after place. Lists posted publicly expose
+unaccompanied children and people fleeing violence, and extortionists call families claiming to
+hold their relatives. Google Person Finder, the one widely used registry, shut down in 2019.
+
+We built Lazo ("tie, bond" in Spanish) for the way this actually happens in Mexico City, where
+we live, and with the principles the Red Cross Restoring Family Links teams work by: **the sought
+person decides**, children are never exposed, and nobody pays.
+
+## What it does
+
+Lazo is two kinds of open agentic websites:
+
+- **Every shelter, hospital and field post runs its own agentic website** (the _Shelter Kit_). Its
+  list never leaves its own server. It answers one question for anyone, "may the person I describe
+  be here?", with a **signed** answer that never contains a name, a photo, a bed or a room — and
+  that looks exactly like "nobody here" when the person chose _ask me first_, or is a child.
+- **The family desk** (https://lazo.franciscodlx.dev) lets a family describe the person once, in
+  their own words and language (typed or spoken). One consent card shows every place and exactly
+  what each one receives; code then asks them all and checks each answer's Ed25519 signature
+  against the key pinned for that place. Its agent can leave a request at a place through that
+  place's own agent network — the place opens its own window, where the family types how to
+  reach them, so their phone number never passes through a model.
+- **Staff** register arrivals from a **photo of a paper list** or a **voice note** (Meta Muse reads
+  them into draft rows staff check one by one; misspellings are kept on purpose), see which
+  families are already looking for someone like the person, and hand their device to the person,
+  who decides on a bilingual screen: answer, say only "I am safe", no contact, or "this is not me".
+  The console works **offline** and sends its queue, once, when the network returns.
+
+Try it in two minutes:
+
+1. Open https://lazo.franciscodlx.dev and search for **Ximena Báez Quiroz, 34**. The field post
+   wrote her down by ear as "Jimena Vaes Kiroz": Lazo still finds her, and explains why.
+2. Search for **María Guadalupe Hernández López, 67**. She is at the shelter as "Lupe Hernandes"
+   but chose _ask me first_: no search reveals her, yet a request you leave reaches her.
+3. Or tell the assistant, in Spanish or English: _"Busco a mi prima Ximena Báez Quiroz, tiene 34
+   años"_ — it runs on Meta Muse paid by the site, no key needed (or bring your own key).
+4. Any agentic website can call the places' networks: e.g.
+   `https://lazo-puesto-xochimilco.franciscodlx.dev/puesto_xochimilco`.
+
+All places and people in the demo are fictional.
+
+## How we built it
+
+- **Spec:** MVP Profile 0.3. Every site publishes `agent-manifest.json`, a two-agent
+  `.network.json` built with the challenge's `build_network.mjs`, the action bridge and discovery
+  files, served with CORS on the public agent files only. The reference runtime is used
+  **unchanged**. All four public sites **pass the official Stage 1 check**, including the real
+  model request.
+- **Agent networks:** each place: `shelter_desk` + `family_guide`, four site actions
+  (`get_shelter_info`, `check_person`, `leave_request` (irreversible, confirmed in the place's own
+  form), `request_status`), with `sly_data` for tracing codes and replies. Desk: `lazo_desk` +
+  `lazo_guide`, one partner tool per place, `from_downstream`/`to_upstream` rules for the code.
+- **Code decides, models explain.** `@lazo/match` is a deterministic, explainable matcher for
+  Spanish and English names: two surnames and particles, record abbreviations ("Ma.", "Gpe."),
+  nicknames ("Lupe" = Guadalupe, "Pepe" = José), Spanish phonetics ("Jimena" = Ximena,
+  "Vaes" = Báez — but never Hernández = Fernández), handwriting slips, and estimated ages (a father
+  and son with the same name never match). Agents only repeat its reason codes.
+- **Trust:** each place signs every answer (Ed25519, WebCrypto); the desk pins keys in a published
+  directory and verifies signature, place and question digest in the browser. Strict CSP with
+  Trusted Types, no third-party scripts, per-IP limits, no COOP so partner windows keep their
+  opener.
+- **Inference:** a site-funded router on each origin (`@lazo/llm-proxy`, spec §4 "Default
+  inference") that pins Meta Muse, sets low reasoning effort, caps tokens and limits each visitor
+  and the day; BYOK (Otari, OpenRouter, any OpenAI-compatible router) for visitors who want it.
+  Muse also reads list photos (vision, strict JSON schema) and voice (speech recognition).
+- **Field-ready:** Spanish and English everywhere, speak-instead-of-typing, read-aloud with the
+  browser's own voice, a staff PWA with an IndexedDB queue and idempotent registration.
+- **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 12 ADRs, ~190
+  unit/integration tests, 26 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop and
+  phone, a container smoke test that runs the Stage 1 check inside the production image, one
+  hardened Docker image deployed as four https origins on a homelab behind a Cloudflare tunnel.
+
+## Challenges we ran into
+
+- The runtime allows four partner calls per message; a city can have fifty shelters. We split the
+  work: code sweeps every place behind one explicit consent card; agents handle conversation and
+  cross-site writes.
+- Privacy leaks hide in small places: a "possible match", a "we are asking someone" status or a
+  visible "declined" each tell a searcher the person is there. Lazo's family-visible states are
+  deliberately coarse, and "ask me first" is tested to be identical to "nobody here".
+- The official partner rule says "never put names in a request" — in family tracing, the name of
+  the person sought _is_ the request. We kept the official text and added one Lazo line.
+- Browser security bit us twice, usefully: helmet's default Cross-Origin-Opener-Policy silently
+  broke partner write windows, and Trusted Types blocked our service worker until we registered it
+  through the runtime's own policy.
+- Muse is a reasoning model: with default effort it spent the whole token budget thinking. The
+  site's router now sets low effort for tool-calling turns.
+
+## Accomplishments that we're proud of
+
+- A real cross-site flow on the open agentic web: the desk's agent loads a field post's network in
+  the family's browser, the field post opens its own window, the family types their contact there,
+  and the tracing code comes back as private context — no model ever sees it.
+- A matcher that finds "Ximena Báez Quiroz" in "Jimena Vaes Kiroz" and explains why, in Spanish or
+  English, without ever confusing Hernández and Fernández.
+- The screen where the person found decides.
+
+## What we learned
+
+Federation is not decoration here: it is the reason an open agentic web fits family tracing better
+than a platform. And the strongest privacy feature is often an answer that says less.
+
+## What's next
+
+Pilot the Shelter Kit with a civil-protection or Red Cross team; signed key rotation; more
+languages (Nahuatl, Haitian Creole, Arabic); photos of people matched by staff only; SMS for
+families without data; listing Lazo places in the NANDA Index.
+
+## Built with
+
+TypeScript · Node.js · Express · SQLite · esbuild · the Open Agentic Web reference runtime
+(nsdeploy) · Neuro SAN HOCON · Meta Muse (chat, vision, speech recognition) · WebCrypto Ed25519 ·
+IndexedDB · Service Workers · Web Speech API · Playwright · axe-core · Vitest · Docker ·
+Cloudflare Tunnel
+
+## New during the submission period
+
+Lazo was created from scratch during the submission period (first commit 2026-12-21).
+
+## Otari (optional field)
+
+The sites offer hosted Otari as the bring-your-own-key router in ⚙ AI model settings; the default
+inference is the site-funded Muse router. {{OTARI_EMAIL_AND_FEEDBACK — fill only if you used Otari}}
+
+## Additional tools shared with the community
+
+- **`@lazo/match`** — explainable, deterministic person matching for Spanish and English names.
+- **Shelter Kit** — turns any shelter's configuration into a conforming agentic website.
+- **`@lazo/llm-proxy`** — a capped, site-funded OpenAI-compatible router (+ voice) for agentic sites.
+- **`@lazo/web-kit`** — Trusted-Types-safe DOM, one-card consent for multi-site sweeps, signed-answer
+  checks, desk ↔ site hand-off without a server, two-language pages.

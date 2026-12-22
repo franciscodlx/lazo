@@ -1,5 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "allowImportingTsExtensions": true },
-  "include": ["playwright.config.ts", "e2e/**/*.ts"]
+  "include": [
+    "playwright.config.ts",
+    "playwright.screenshots.config.ts",
+    "e2e/**/*.ts",
+    "e2e-screenshots/**/*.ts"
+  ]
 }
