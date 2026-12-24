@@ -153,17 +153,35 @@ export interface DonationAdvice {
   readonly refused: readonly PlaceRef[];
 }
 
-/** Where an item helps, and where a place asked people not to bring it. */
+/** "agua, comida casera y pilas" → ["agua", "comida casera", "pilas"]: each item is checked on its own. */
+export function splitItems(text: string): string[] {
+  return text
+    .split(/\s*(?:[,;/+\n]|\s(?:y|e|and|&)\s)\s*/i)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+/**
+ * Where an item helps, and where a place asked people not to bring it. A list ("water, home-cooked
+ * food") is checked item by item, so a refused item is never hidden behind a wanted one.
+ */
 export function whereToBring(item: string, places: readonly PlaceNeeds[]): DonationAdvice {
+  const parts = splitItems(item);
+  const items = parts.length > 0 ? parts : [item];
   const wanted: PlaceRef[] = [];
   const refused: PlaceRef[] = [];
+  const add = (list: PlaceRef[], ref: PlaceRef) => {
+    if (!list.some((r) => r.placeId === ref.placeId && r.asked === ref.asked)) list.push(ref);
+  };
   for (const place of places) {
-    const asked = place.needs.find((need) => sameThing(item, need));
-    if (asked !== undefined) wanted.push({ placeId: place.placeId, name: place.name, asked });
-    const rule = place.doNotBring.find((rule) => sameThing(item, rule));
-    if (rule !== undefined) refused.push({ placeId: place.placeId, name: place.name, asked: rule });
+    for (const one of items) {
+      const asked = place.needs.find((need) => sameThing(one, need));
+      if (asked !== undefined) add(wanted, { placeId: place.placeId, name: place.name, asked });
+      const rule = place.doNotBring.find((rule) => sameThing(one, rule));
+      if (rule !== undefined) add(refused, { placeId: place.placeId, name: place.name, asked: rule });
+    }
   }
-  const category = categoryOf(item);
+  const category = items.length === 1 ? categoryOf(items[0] ?? '') : undefined;
   return { item, ...(category === undefined ? {} : { category: category.key }), wanted, refused };
 }
 

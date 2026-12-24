@@ -5,6 +5,7 @@ import {
   fold,
   isStale,
   sameThing,
+  splitItems,
   whereToBring,
   type PlaceNeeds,
 } from '../site/src/lib/needs.ts';
@@ -114,6 +115,20 @@ describe('whereToBring', () => {
       ['sur', 'Food for patients'],
       ['xochi', 'Cooked food'],
     ]);
+  });
+
+  it('checks a list item by item, so a refused item is never hidden behind a wanted one', () => {
+    const advice = whereToBring('agua, comida casera y pilas', all);
+    expect(advice.wanted.map((p) => [p.placeId, p.asked])).toEqual([
+      ['norte', 'Bottled water'],
+      ['xochi', 'Bottled water'],
+      ['xochi', 'Batteries (AA)'],
+    ]);
+    expect(advice.refused.map((p) => p.placeId)).toEqual(['norte', 'sur', 'xochi']);
+    expect(advice.category).toBeUndefined();
+    expect(splitItems('water and blankets / diapers')).toEqual(['water', 'blankets', 'diapers']);
+    // "y" inside a word is not a separator.
+    expect(splitItems('pilas y yogur')).toEqual(['pilas', 'yogur']);
   });
 
   it('matches uncategorised items by their words', () => {
