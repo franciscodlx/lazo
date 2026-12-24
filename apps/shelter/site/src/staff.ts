@@ -8,6 +8,7 @@ import { byId, el, explainReasons, field, formById, startLang, tr } from '@lazo/
 import { wireIntake } from './lib/intake-ui.ts';
 import { flushOutbox, Outbox, registerOrQueue } from './lib/outbox.ts';
 import { showToPerson } from './lib/resident-view.ts';
+import type { AuditAction } from '../../src/domain/audit.ts';
 
 interface WireAge {
   years?: number;
@@ -238,7 +239,8 @@ interface AuditReportDto {
   readonly recent: readonly { seq: number; at: string; action: string; subject?: string; actor?: string }[];
 }
 
-const ACTIONS: Record<string, [string, string]> = {
+// Every audit action needs its words here: the type makes a missing one a compile error.
+const ACTIONS: Record<AuditAction, [string, string]> = {
   'staff.signed_in': ['Staff signed in', 'Entró alguien del personal'],
   'staff.sign_in_failed': ['Wrong passcode', 'Código de acceso equivocado'],
   'staff.signed_out': ['Staff signed out', 'Salió alguien del personal'],
@@ -253,6 +255,9 @@ const ACTIONS: Record<string, [string, string]> = {
   'emergency.closed': ['Emergency closed', 'Emergencia cerrada'],
   'data.purged': ['Old records deleted', 'Se borraron registros viejos'],
   'key.rotated': ['Signing key replaced', 'Se cambió la llave de firma'],
+  'sms.answered': ['A text message was answered', 'Se respondió un SMS'],
+  'sms.sent': ['A family was texted that there is news', 'Se avisó por SMS a una familia que hay novedades'],
+  'sms.failed': ['A text message could not be sent', 'No se pudo enviar un SMS'],
 };
 
 async function renderRecords(): Promise<void> {
@@ -279,7 +284,10 @@ async function renderRecords(): Promise<void> {
       );
   byId('audit-recent').replaceChildren(
     ...report.recent.map((r) => {
-      const [en, es] = ACTIONS[r.action] ?? [r.action, r.action];
+      const [en, es] = (ACTIONS as Partial<Record<string, [string, string]>>)[r.action] ?? [
+        r.action,
+        r.action,
+      ];
       const when = new Date(r.at).toLocaleString(tr('en', 'es-MX'));
       return el(
         'li',
