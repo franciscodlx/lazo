@@ -93,8 +93,9 @@ All places and people in the demo are fictional.
   passcode made in its browser, the commands to run it and what to send a desk; a guide walks a
   civil-protection team through it ([OPEN-A-PLACE.md](OPEN-A-PLACE.md)).
 - **Discoverable beyond the browser:** every site publishes NANDA AgentFacts (a place's `did:key` is
-  the key that signs its answers), and each place runs a read-only MCP server, so Claude or any MCP
-  client can ask a shelter, with the same signed, privacy-preserving answers.
+  the key that signs its answers) and the same facts as an A2A agent card; Lazo is **registered in the
+  NANDA Index** (entry `lazo`, card check: valid). Each place also runs a read-only MCP server, so
+  Claude or any MCP client can ask a shelter, with the same signed, privacy-preserving answers.
 - **For families without data:** every place has a light status page with no script, under 10 KB,
   that works in Opera Mini or with JavaScript off. A place can also turn on text messages: a family
   texts its code and gets the state back, or asks to be told by text when there is news. That text
@@ -162,7 +163,7 @@ than a platform. And the strongest privacy feature is often an answer that says 
 
 Pilot the Shelter Kit with a civil-protection or Red Cross team; more languages (Nahuatl, Haitian
 Creole, Arabic); photos of people matched by staff only; texts turned on with a real number per
-place; listing Lazo places in the NANDA Index.
+place (A2P registration for US phones); listing each place in the NANDA Index under a verified domain.
 
 ## Built with
 

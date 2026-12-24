@@ -40,3 +40,13 @@ but could ask a shelter the same privacy-preserving question over MCP.
   answer, with no new privacy surface.
 - The AgentFacts repository has no licence, so Lazo does not copy its schema: tests check our own
   reading of its required fields (`packages/site-host/test/agentfacts-v1.ts`).
+
+## Addendum (2026-12-24): the same facts as an A2A agent card
+
+The NANDA Index (nandaindex.org) checks registered URLs as A2A agent cards or MCP server cards, not
+AgentFacts. Every site now also serves `agentCard()` at `/.well-known/agent-card.json` (and the older
+`/.well-known/agent.json`), built from the same `AgentFactsInput`, so the two never disagree. Its `url`
+is the site's agent network; there is no `supportedInterfaces`, which would claim an A2A binding (the
+index marks custom bindings "not checked"), and the real ones (open agentic web; MCP on places) are
+listed as A2A `capabilities.extensions`. Lazo is registered there as `lazo` (personal entry) with the
+desk's card.

@@ -17,12 +17,11 @@ Team, Agent URL). Opening the PR publishes them: do it from your GitHub account.
 Each site publishes its AgentFacts. Registering them in the NANDA Index publishes them: do it from
 your own account.
 
-1. Open https://index.projectnanda.org (or https://list39.org for AgentFacts) and sign in.
-2. Register each agent with its AgentFacts URL:
-   - https://lazo.franciscodlx.dev/agentfacts
-   - https://lazo-albergue-norte.franciscodlx.dev/agentfacts
-   - https://lazo-hospital-sur.franciscodlx.dev/agentfacts
-   - https://lazo-puesto-xochimilco.franciscodlx.dev/agentfacts
-   - https://lazo-ayuda.franciscodlx.dev/agentfacts
-3. Where asked for an endpoint, give the agent network URL (the first `endpoints.static` entry); for
-   the places, the read-only MCP server is `<origin>/mcp`.
+Done on 2026-12-24 at https://nandaindex.org (personal entry, handle `lazo`, card check: valid):
+
+- Catalog URL: https://lazo.franciscodlx.dev/.well-known/agent.json (A2A agent card; the same card is at
+  `/.well-known/agent-card.json`, and AgentFacts at `/agentfacts`, on every site).
+- The index re-checks a card only when its URL or format changes: after changing the card, switch the
+  entry between `/.well-known/agent.json` and `/.well-known/agent-card.json` and save.
+- A personal entry is one per e-mail. Listing each place separately needs an "SMB Agent Card" entry
+  per site with franciscodlx.dev verified by a DNS TXT record.

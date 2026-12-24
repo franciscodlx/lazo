@@ -95,6 +95,10 @@ for port in 7340 7341 7344; do
   curl -sf "http://127.0.0.1:$port/agentfacts" | grep -q '"agent_name":"urn:agent:lazo:' || fail "no AgentFacts on :$port"
 done
 curl -sf http://127.0.0.1:7341/agentfacts | grep -q '"did":"did:key:z6Mk' && ok "AgentFacts on desk, place and portal; the place's did:key is its signing key"
+for port in 7340 7341 7344; do
+  curl -sf "http://127.0.0.1:$port/.well-known/agent-card.json" | grep -q '"defaultInputModes"' || fail "no A2A agent card on :$port"
+done
+ok "A2A agent card on desk, place and portal (NANDA Index check)"
 mcp=$(curl -s -X POST http://127.0.0.1:7341/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}')
 echo "$mcp" | grep -q '"serverInfo"' && ok "read-only MCP answers on the place"

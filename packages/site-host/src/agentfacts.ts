@@ -63,6 +63,63 @@ export function agentFacts(input: AgentFactsInput, origin: string): Record<strin
   };
 }
 
+/** "check_person" → "Check person". */
+function skillName(id: string): string {
+  const words = id.replace(/[_-]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * The same facts as an A2A agent card (ADR 0018), for indexes that check that format, such as the
+ * NANDA Index's: name, description, url, version, capabilities, default modes and skills with id,
+ * name, description and tags. `url` is the site's agent network, its real entry point. Lazo sites
+ * speak the open agentic web profile (and MCP at /mcp on places), not A2A: the card has no
+ * `supportedInterfaces` (which would claim an A2A binding) and names the real ones as A2A
+ * `capabilities.extensions` instead.
+ */
+export function agentCard(input: AgentFactsInput, origin: string): Record<string, unknown> {
+  const at = (path: string) =>
+    /^https?:\/\//.test(path) ? path : `${origin}${path.startsWith('/') ? '' : '/'}${path}`;
+  const entry = at(input.endpoints[0] ?? '/');
+  return {
+    protocolVersion: '0.3.0',
+    name: input.label,
+    description: input.description,
+    url: entry,
+    version: input.version,
+    documentationUrl: `${origin}/`,
+    provider: { organization: input.provider.name, url: input.provider.url ?? `${origin}/` },
+    capabilities: {
+      streaming: false,
+      pushNotifications: false,
+      stateTransitionHistory: false,
+      extensions: input.endpoints.map((path) =>
+        path.endsWith('/mcp')
+          ? {
+              uri: 'https://modelcontextprotocol.io',
+              description: `Read-only MCP server at ${at(path)}`,
+              required: false,
+            }
+          : {
+              uri: 'https://github.com/cognizant-ai-labs/agentic-web',
+              description: `Open agentic web agent network at ${at(path)}`,
+              required: false,
+            },
+      ),
+    },
+    defaultInputModes: ['text/plain', 'application/json'],
+    defaultOutputModes: ['text/plain', 'application/json'],
+    skills: input.skills.map((skill) => ({
+      id: skill.id,
+      name: skillName(skill.id),
+      description: skill.description,
+      tags: ['lazo', 'family-reunification', 'disaster-relief'],
+      inputModes: [...skill.inputModes],
+      outputModes: [...skill.outputModes],
+    })),
+  };
+}
+
 const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 export function base58btc(bytes: Uint8Array): string {
@@ -95,7 +152,10 @@ export function originOf(req: express.Request): string {
   return `${req.protocol}://${req.get('host') ?? 'localhost'}`;
 }
 
-/** Serves the AgentFacts at /agentfacts and /.well-known/agentfacts.json, to any origin. */
+/**
+ * Serves the AgentFacts at /agentfacts and /.well-known/agentfacts.json, and the same facts as an
+ * A2A agent card at /.well-known/agent-card.json (and the older /.well-known/agent.json), to any origin.
+ */
 export function serveAgentFacts(app: express.Express, input: AgentFactsInput): void {
   const handler = (req: express.Request, res: express.Response) => {
     res
@@ -105,4 +165,12 @@ export function serveAgentFacts(app: express.Express, input: AgentFactsInput): v
   };
   app.get('/agentfacts', handler);
   app.get('/.well-known/agentfacts.json', handler);
+  const card = (req: express.Request, res: express.Response) => {
+    res
+      .set('Access-Control-Allow-Origin', '*')
+      .set('Cache-Control', 'no-cache')
+      .json(agentCard(input, originOf(req)));
+  };
+  app.get('/.well-known/agent-card.json', card);
+  app.get('/.well-known/agent.json', card);
 }

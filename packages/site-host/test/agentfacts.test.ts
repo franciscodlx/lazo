@@ -2,6 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import {
+  agentCard,
   agentFacts,
   base58btc,
   didKeyFromEd25519,
@@ -77,6 +78,45 @@ describe('AgentFacts (ADR 0018)', () => {
     expect((a.body as { endpoints: { static: string[] } }).endpoints.static[0]).toBe(
       'http://place.example/albergue_norte',
     );
+  });
+
+  it('is also an A2A agent card with every field the NANDA Index checks, and nothing more', async () => {
+    const app = express();
+    serveAgentFacts(app, INPUT);
+    const a = await request(app).get('/.well-known/agent-card.json').set('Host', 'place.example').expect(200);
+    const b = await request(app).get('/.well-known/agent.json').set('Host', 'place.example').expect(200);
+    expect(a.headers['access-control-allow-origin']).toBe('*');
+    expect(a.body).toEqual(b.body);
+    const card = a.body as Record<string, unknown> & {
+      skills: { id: string; name: string; description: string; tags: string[] }[];
+    };
+    // NANDA: "name, url, defaultInputModes, defaultOutputModes, skills (each requires id, name, description, and tags)".
+    for (const key of ['name', 'description', 'url', 'version', 'capabilities']) {
+      expect(card[key], key).toBeDefined();
+    }
+    expect(card['url']).toBe('http://place.example/albergue_norte');
+    expect(card['defaultInputModes']).toContain('text/plain');
+    expect(card['defaultOutputModes']).toContain('application/json');
+    expect(card.skills).toEqual([
+      expect.objectContaining({
+        id: 'check_person',
+        name: 'Check person',
+        description: 'May this person be here?',
+        tags: expect.arrayContaining(['lazo']) as unknown,
+      }),
+    ]);
+    // No A2A binding is claimed (NANDA would mark a custom one "not checked"); the real ones are extensions.
+    expect(card['supportedInterfaces']).toBeUndefined();
+    expect(
+      (card['capabilities'] as { extensions: { description: string }[] }).extensions.map(
+        (e) => e.description,
+      ),
+    ).toEqual([
+      'Open agentic web agent network at http://place.example/albergue_norte',
+      'Read-only MCP server at http://place.example/mcp',
+    ]);
+    // Built only from the site's public description: the same input as the AgentFacts.
+    expect(agentCard(INPUT, 'http://place.example')).toEqual(card);
   });
 
   it('derives a W3C did:key from an Ed25519 key, and base58 round-trips', () => {
