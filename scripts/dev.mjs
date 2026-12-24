@@ -6,6 +6,8 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
+// Text messages are production-only, set per place (deploy --sms=<place>): a local run never sends real texts.
+for (const key of Object.keys(process.env)) if (/^(SMS_|TWILIO_)/.test(key)) delete process.env[key];
 const env = { ...process.env, STAFF_PASSCODE: process.env.STAFF_PASSCODE || 'dev-passcode-123' };
 const places = [
   ['albergue-norte', 7331],

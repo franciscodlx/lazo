@@ -20,18 +20,23 @@ export type SmsSettings =
     };
 
 export function smsSettings(env: NodeJS.ProcessEnv): SmsSettings {
-  const provider = env['SMS_PROVIDER'] ?? 'off';
-  const from = env['SMS_FROM'] ?? '';
-  const defaultCountry = env['SMS_DEFAULT_COUNTRY'] ?? '52';
+  // An empty line in an env file (`SMS_WEBHOOK_URL=`) means "not set", never the empty string.
+  const read = (key: string): string | undefined => {
+    const value = env[key]?.trim();
+    return value === undefined || value === '' ? undefined : value;
+  };
+  const provider = read('SMS_PROVIDER') ?? 'off';
+  const from = read('SMS_FROM') ?? '';
+  const defaultCountry = read('SMS_DEFAULT_COUNTRY') ?? '52';
   if (provider === 'simulator') return { provider, from: from || '+525500000000', defaultCountry };
   if (provider === 'twilio') {
     return {
       provider,
-      accountSid: env['TWILIO_ACCOUNT_SID'] ?? '',
-      authToken: env['TWILIO_AUTH_TOKEN'] ?? '',
+      accountSid: read('TWILIO_ACCOUNT_SID') ?? '',
+      authToken: read('TWILIO_AUTH_TOKEN') ?? '',
       from,
       defaultCountry,
-      webhookUrl: env['SMS_WEBHOOK_URL'],
+      webhookUrl: read('SMS_WEBHOOK_URL'),
     };
   }
   return { provider: 'off' };

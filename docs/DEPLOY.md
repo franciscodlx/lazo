@@ -47,15 +47,20 @@ Off by default; the light page `/c` works with no setup. To let a place send and
    only works at the place that gave it).
 2. In the number's settings, under _A message comes in_, set the webhook to
    `https://<place-host>/api/sms/inbound` (HTTP POST).
-3. Add to that place's own env file (`passcodes/<place>.env` on nitro-lab), not the shared `.env`:
+3. Put the settings in your local `.env` (they never reach the shared server `.env`, and `pnpm dev`
+   ignores them, so a local run never sends real texts):
    ```
    SMS_PROVIDER=twilio
-   SMS_FROM=+52…
+   SMS_FROM=+1…            # the number, E.164
    TWILIO_ACCOUNT_SID=AC…
    TWILIO_AUTH_TOKEN=…
+   SMS_DEFAULT_COUNTRY=52  # for ten-digit numbers families type
    ```
-4. Redeploy. The place refuses to start if any of the three is missing. Test it by texting
-   `AYUDA` to the number: it answers how to send a code.
+4. `pnpm deploy:homelab --sms=<place>` copies them into `~/lazo/passcodes/<place>.env` (never printed)
+   and recreates that place. The place refuses to start if any of the three is missing. Test it by
+   texting `AYUDA` to the number: it answers how to send a code.
+5. A US number reaches US phones only after A2P 10DLC registration (Twilio console); Mexican phones
+   do not need it.
 
 ## What production refuses
 

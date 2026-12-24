@@ -7,13 +7,17 @@
 #                  site-funded router and intake. Never printed. Passcodes are NOT taken from it.
 #     --seed       register the fictional demo people (idempotent)
 #     --repin      pin the places' keys again (only after a place's key was deliberately replaced)
+#     --sms=<place> give ONE place text messages (ADR 0020): copies the SMS_* and TWILIO_* lines of
+#                  your .env into ~/lazo/passcodes/<place>.env (never printed) and restarts it.
+#                  --sync-env never copies those lines: one number belongs to one place.
 # First run: creates ~/lazo/passcodes/<place>.env with a random STAFF_PASSCODE each (mode 600).
 # To read one: ssh to the server and `cat ~/lazo/passcodes/<place>.env`.
 set -euo pipefail
 TARGET="franciscodlx@nitro-lab"
-SYNC_ENV=false SEED=false REPIN=false
+SYNC_ENV=false SEED=false REPIN=false SMS_PLACE=""
 for arg in "$@"; do
   case "$arg" in
+    --sms=*) SMS_PLACE="${arg#--sms=}" ;;
     --sync-env) SYNC_ENV=true ;;
     --seed) SEED=true ;;
     --repin) REPIN=true ;;
@@ -34,25 +38,39 @@ COPYFILE_DISABLE=1 tar --no-xattrs -czf - --exclude=node_modules --exclude=dist 
 if $SYNC_ENV; then
   [ -f .env ] || { echo "No local .env"; exit 1; }
   echo "→ copying your .env to the server (mode 600; not printed)"
-  ssh "$TARGET" 'umask 077; cat > ~/lazo/.env' <.env
+  # Text-message settings belong to one place (--sms=<place>), never to every site.
+  grep -vE '^[[:space:]]*(SMS_|TWILIO_)' .env | ssh "$TARGET" 'umask 077; cat > ~/lazo/.env'
+fi
+
+if [ -n "$SMS_PLACE" ]; then
+  known=false
+  for p in "${PLACES[@]}"; do read -r id _ _ <<<"$p"; [ "$id" = "$SMS_PLACE" ] && known=true; done
+  $known || { echo "Unknown place for --sms: $SMS_PLACE"; exit 1; }
+  grep -qE '^SMS_PROVIDER=twilio([[:space:]]|$)' .env || { echo "--sms needs SMS_PROVIDER=twilio in your .env"; exit 1; }
+  echo "→ text messages for $SMS_PLACE (from your .env; not printed)"
+  # Drop trailing "# comments" and empty settings, so the place's file holds plain KEY=value lines.
+  grep -E '^(SMS_|TWILIO_)[A-Z_]*=' .env | sed -E 's/[[:space:]]+#.*$//' | grep -vE '^[A-Z_]+=$' |
+    ssh "$TARGET" "umask 077; mkdir -p ~/lazo/passcodes; f=~/lazo/passcodes/$SMS_PLACE.env; touch \$f; { grep -vE '^(SMS_|TWILIO_)' \$f || true; cat; } > \$f.new && mv \$f.new \$f"
 fi
 
 PLACE_IDS=$(for p in "${PLACES[@]}"; do read -r id _ _ <<<"$p"; printf '%s ' "$id"; done)
 PIN_ARGS=$(pin_args)
 
 echo "→ building and starting on the server"
-ssh "$TARGET" PLACE_IDS="'$PLACE_IDS'" PIN_ARGS="'$PIN_ARGS'" SEED=$SEED REPIN=$REPIN bash -s <<'REMOTE'
+ssh "$TARGET" PLACE_IDS="'$PLACE_IDS'" PIN_ARGS="'$PIN_ARGS'" SEED=$SEED REPIN=$REPIN SMS_PLACE="'$SMS_PLACE'" bash -s <<'REMOTE'
 set -euo pipefail
 cd ~/lazo
 umask 077
 touch .env
 mkdir -p passcodes
 for id in $PLACE_IDS; do
-  [ -f "passcodes/$id.env" ] || { echo "STAFF_PASSCODE=$(openssl rand -base64 24 | tr -d '/+=')" > "passcodes/$id.env"; echo "  new staff passcode for $id (cat ~/lazo/passcodes/$id.env)"; }
+  grep -q '^STAFF_PASSCODE=' "passcodes/$id.env" 2>/dev/null || { echo "STAFF_PASSCODE=$(openssl rand -base64 24 | tr -d '/+=')" >> "passcodes/$id.env"; echo "  new staff passcode for $id (cat ~/lazo/passcodes/$id.env)"; }
 done
 COMPOSE="docker compose -f src/deploy/compose.yaml"
 $COMPOSE build -q
 $COMPOSE up -d $PLACE_IDS
+# A place's env file changed (--sms): recreate it so it reads the new settings.
+[ -z "$SMS_PLACE" ] || $COMPOSE up -d --force-recreate "$SMS_PLACE"
 for port in 7331 7332 7333; do
   for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$port/healthz" >/dev/null && break; sleep 2; done
   curl -sf "http://127.0.0.1:$port/healthz" >/dev/null || { echo "  place on $port did not start"; $COMPOSE logs --tail 40; exit 1; }

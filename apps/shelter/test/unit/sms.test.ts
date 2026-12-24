@@ -341,4 +341,17 @@ describe('Twilio', () => {
       ),
     ).toEqual([]);
   });
+
+  it('reads an empty setting as unset, so an empty webhook URL never signs against ""', () => {
+    const settings = smsSettings({
+      SMS_PROVIDER: ' twilio ',
+      TWILIO_ACCOUNT_SID: `AC${'a'.repeat(32)}`,
+      TWILIO_AUTH_TOKEN: 'b'.repeat(32),
+      SMS_FROM: '+16824510570',
+      SMS_DEFAULT_COUNTRY: '',
+      SMS_WEBHOOK_URL: '',
+    });
+    expect(settings).toMatchObject({ provider: 'twilio', defaultCountry: '52' });
+    expect(settings.provider === 'twilio' && settings.webhookUrl).toBeUndefined();
+  });
 });
