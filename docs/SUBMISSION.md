@@ -116,7 +116,7 @@ All places and people in the demo are fictional.
   the browser follows the chain) and a stolen key is revoked in the directory; lists expire (people who
   left and finished requests after 90 days; everything 14 days after staff close the emergency); every
   staff change is hash-chained, without names, with a signed head anyone can keep. A
-  [threat model](THREAT-MODEL.md) maps 15 threats to the tests that answer them.
+  [threat model](THREAT-MODEL.md) maps 19 threats to the tests that answer them.
 - **Built for the field, with numbers:** one search survives a place down, a place too slow and a
   tampered answer at once, and says which; pages are usable in ~3.5 s on slow 3G with a slow CPU
   (budget enforced in CI); staff open the Excel lists they already keep (CSV or pasted cells, read by
@@ -127,8 +127,8 @@ All places and people in the demo are fictional.
   baseline. Muse: every row found, none invented, spelling kept as written, 99.5 % of fields; Otari,
   the fallback: every row found, none invented, 96.4 % of fields, US$0.002 a run
   ([docs/EVALS.md](EVALS.md)). The first run found three defects in the no-AI reader, now fixed.
-- **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 21 ADRs and a threat
-  model, 360 unit/integration tests, 65 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop
+- **Engineering:** TypeScript monorepo, Clean Architecture enforced by ESLint, 22 ADRs and a threat
+  model, 367 unit/integration tests, 73 Playwright end-to-end tests with axe (WCAG 2.2 AA) on desktop
   and phone (chaos and performance budgets included), k6 load tests, a container smoke test that runs
   the Stage 1 check inside the production image, one hardened Docker image deployed as five https
   origins on a homelab behind a Cloudflare tunnel. The site-funded AI router names a spent provider
