@@ -103,7 +103,10 @@ export function contactForm(options: ContactFormOptions): HTMLFormElement {
       el(
         'p',
         { class: 'muted' },
-        `${options.shelterName} keeps this request and asks the person if they are, or come, here. They decide whether to answer you.`,
+        tr(
+          `${options.shelterName} keeps this request and asks the person if they are, or come, here. They decide whether to answer you.`,
+          `${options.shelterName} guarda esta solicitud y le pregunta a la persona si está o llega aquí. Ella decide si te responde.`,
+        ),
       ),
     ),
     errorLine,
