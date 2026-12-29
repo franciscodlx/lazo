@@ -164,7 +164,11 @@ const purge = () => {
 purge();
 setInterval(purge, 60 * 60_000).unref();
 
-const sessions = new StaffSessions(process.env['STAFF_PASSCODE']);
+const sessions = new StaffSessions(
+  process.env['STAFF_PASSCODE'],
+  Date.now,
+  process.env['STAFF_DEMO_PASSCODE'],
+);
 const app = createApp({
   useCases: container,
   identity: shelterIdentity(profile, keys.keyId, keys.publicKey, loadSuccession(dataDir)),
@@ -211,6 +215,8 @@ const server = app.listen(port, () => {
     `Site-funded AI router: ${process.env['MUSE_API_KEY'] ? 'on (Muse)' : 'off (visitors bring their own key)'}`,
   );
   if (!sessions.enabled) console.log('Staff console off: set STAFF_PASSCODE (8+ characters) to turn it on.');
+  if (sessions.demoEnabled)
+    console.log('Demo staff access on (STAFF_DEMO_PASSCODE): limited actions, 2-hour sessions.');
 });
 
 const stop = () => {

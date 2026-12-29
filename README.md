@@ -59,6 +59,18 @@ click, in English or Spanish; demo video: https://youtu.be/uT4DFzAiN5c):
    reads what each one needs today, and repeats each place's own "please don't bring" rule. Ask its
    assistant _"Pregúntale al hospital su horario de visitas"_: the hospital's own network answers.
 
+**The staff side, as in the video** (judges' demo passcode: **`lazo-judges-2027`**; it cannot close the
+emergency, correct people, change the place's facts or use AI intake; sessions last 2 hours):
+
+6. After step 0, open https://lazo-hospital-sur.franciscodlx.dev/staff and sign in with the demo
+   passcode (Español / English at the top). Your request is in the queue, with "Pepe Salas Nava"
+   suggested: press **Go and ask this person**.
+7. Press **Show this to the person**: this is the screen the person sees. Choose **Only tell them I
+   am safe** (or answer, or no contact).
+8. Back on the hospital's page, type your `LZ-…` code in **Already left a request?** → **Check for an
+   answer**: the signed answer says only that the person is safe. If you ticked "Text me", the text
+   says only that there is news.
+
 ![Architecture](docs/architecture.png)
 
 |                                                                                                                         |                                                                                                                  |

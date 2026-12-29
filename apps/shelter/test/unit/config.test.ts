@@ -40,6 +40,21 @@ describe('shelter configuration', () => {
       }),
     ).toHaveLength(3);
   });
+
+  it('refuses a short demo passcode, or one equal to the real one (ADR 0022)', () => {
+    const good = {
+      NODE_ENV: 'production',
+      STAFF_PASSCODE: 'a'.repeat(16),
+      TRUST_PROXY: '1',
+    };
+    expect(productionProblems({ ...good, STAFF_DEMO_PASSCODE: 'lazo-judges-2027' })).toEqual([]);
+    expect(productionProblems({ ...good, STAFF_DEMO_PASSCODE: 'short' })).toEqual([
+      'STAFF_DEMO_PASSCODE, when set, must have at least 12 characters',
+    ]);
+    expect(productionProblems({ ...good, STAFF_DEMO_PASSCODE: 'a'.repeat(16) })).toEqual([
+      'STAFF_DEMO_PASSCODE must differ from STAFF_PASSCODE',
+    ]);
+  });
 });
 
 describe('fallbackIntakeFrom (ADR 0021)', () => {

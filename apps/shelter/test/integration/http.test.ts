@@ -30,6 +30,7 @@ import { StaffSessions } from '../../src/presentation/http/staff-session.ts';
 import { SHELTER } from '../support/world.ts';
 
 const PASSCODE = 'test-passcode-123';
+const DEMO_PASSCODE = 'judges-demo-123';
 const SEARCH = { givenNames: 'María Guadalupe', firstSurname: 'Hernández', age: { years: 67 } };
 const LUPE = { givenNames: 'Lupe', firstSurname: 'Hernández', age: { min: 65, max: 70 }, sex: 'female' };
 
@@ -72,7 +73,7 @@ async function setup(limits?: { check: number; status: number; requests: number 
     useCases: container,
     identity: shelterIdentity(SHELTER, keys.keyId, keys.publicKey),
     agentFacts: shelterAgentFacts(SHELTER, 'albergue_norte', keys.publicKey, DEFAULT_RETENTION),
-    sessions: new StaffSessions(PASSCODE),
+    sessions: new StaffSessions(PASSCODE, Date.now, DEMO_PASSCODE),
     siteDir,
     limits,
   });
@@ -306,7 +307,7 @@ describe('staff console API', () => {
     await agent.put('/api/staff/facts').send({ nope: 1 }).expect(400);
     expect((await request(ctx.app).get('/api/info')).body.address).toBe('Gym C');
 
-    expect((await agent.get('/api/staff/session').expect(200)).body).toEqual({ signedIn: true });
+    expect((await agent.get('/api/staff/session').expect(200)).body).toEqual({ signedIn: true, demo: false });
     await agent.delete('/api/staff/session').expect(200);
     expect((await agent.get('/api/staff/session').expect(200)).body).toEqual({ signedIn: false });
     await agent.get('/api/staff/residents').expect(401);
@@ -753,5 +754,48 @@ describe('NANDA AgentFacts and MCP (ADR 0018)', () => {
       );
     }
     await request(ctx.app).get('/mcp').expect(405);
+  });
+});
+
+describe("judges' demo access (ADR 0022)", () => {
+  let ctx: Awaited<ReturnType<typeof setup>>;
+  beforeEach(async () => {
+    ctx = await setup();
+  });
+
+  it('registers people and handles requests, but refuses what others rely on', async () => {
+    const demo = request.agent(ctx.app);
+    await demo.post('/api/staff/session').send({ passcode: DEMO_PASSCODE }).expect(200);
+    expect((await demo.get('/api/staff/session').expect(200)).body).toEqual({ signedIn: true, demo: true });
+
+    const made = await demo
+      .post('/api/staff/residents')
+      .send({ givenNames: 'Judge', firstSurname: 'Demo', findability: 'open' })
+      .expect(201);
+    const id = (made.body as { resident: { id: string } }).resident.id;
+    await demo.get('/api/staff/requests').expect(200);
+    await demo.get('/api/staff/audit').expect(200);
+
+    for (const [method, path, body] of [
+      [
+        'put',
+        `/api/staff/residents/${id}`,
+        { givenNames: 'Changed', firstSurname: 'Demo', findability: 'open' },
+      ],
+      ['post', `/api/staff/residents/${id}/presence`, { presence: 'left' }],
+      ['put', '/api/staff/facts', {}],
+      ['post', '/api/staff/emergency/close', { confirm: true }],
+      ['post', '/api/staff/intake/text', { text: 'Ana López, 30' }],
+    ] as const) {
+      const refused = await demo[method](path).send(body).expect(403);
+      expect(refused.body).toEqual({ error: 'not_in_demo' });
+    }
+
+    // The real passcode still does everything.
+    const staff = await staffAgent(ctx.app);
+    expect((await staff.get('/api/staff/session').expect(200)).body).toEqual({ signedIn: true, demo: false });
+    await staff.post(`/api/staff/residents/${id}/presence`).send({ presence: 'left' }).expect(200);
+    // Closing works now, so the demo session did not close it.
+    await staff.post('/api/staff/emergency/close').send({ confirm: true }).expect(200);
   });
 });

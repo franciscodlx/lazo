@@ -73,6 +73,9 @@ Lazo: family reunification after disasters. Each shelter/hospital publishes its 
 - **Families without data (ADR 0020):** `/c` is server-rendered, no script, < 10 KB, CSP by stylesheet hash; codes are posted,
   never in URLs. Texts are off unless `SMS_PROVIDER` is set per place; a news text never carries the reply or the state;
   texts are GSM-7 (`toGsm7`); outbox rows are deleted once sent/given up; inbound needs Twilio's signature; simulator never in production.
+- **Judges' demo access (ADR 0022):** `STAFF_DEMO_PASSCODE` (published) opens `demo` sessions; the server refuses `DEMO_REFUSED`
+  routes with `403 not_in_demo` (no corrections, presence, facts, closing or AI intake), 2-hour sessions. A new staff route that
+  changes shared data or calls a model must be added to `DEMO_REFUSED`, with a test.
 - `@lazo/llm-proxy` streams with `stream/promises.pipeline`, never `.pipe()` (a visitor who stops must not crash the server).
 - Ports: 7330 (desk), 7331–7333 (demo places), 7334 (portal), 7335–7339 (E2E stack: portal 7335, desk 7336, places 7337–7339).
 

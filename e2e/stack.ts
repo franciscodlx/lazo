@@ -6,4 +6,5 @@ export const E2E = {
   sur: 'http://localhost:7338',
   xochimilco: 'http://localhost:7339',
   passcode: 'e2e-passcode-123',
+  demoPasscode: 'e2e-judges-demo',
 } as const;

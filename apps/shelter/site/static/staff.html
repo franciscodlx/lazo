@@ -41,8 +41,13 @@
         <button id="signout" type="button" class="secondary" data-es="Salir">Sign out</button>
 
         <p id="alerts" class="notice warning" role="status" hidden></p>
+        <p id="demo-banner" class="notice" hidden data-es="Acceso de demostración para jueces: puedes registrar personas y atender solicitudes. Corregir personas, cambiar los datos del lugar, leer listas con IA y cerrar la emergencia están apagados. La sesión dura 2 horas.">
+          Judges' demo access: you can register people and handle requests. Correcting people, changing
+          the place's facts, reading lists with AI and closing the emergency are turned off. The session
+          lasts 2 hours.
+        </p>
 
-        <section class="panel" aria-labelledby="intake-heading">
+        <section id="intake-panel" class="panel" aria-labelledby="intake-heading">
           <h3 id="intake-heading" data-es="Agregar personas desde una lista">Add people from a list</h3>
           <p id="intake-ai-note" class="muted"></p>
           <div class="intake-sources">
@@ -228,7 +233,7 @@
           </div>
         </section>
 
-        <section class="panel" aria-labelledby="facts-edit-heading">
+        <section id="facts-panel" class="panel" aria-labelledby="facts-edit-heading">
           <h3 id="facts-edit-heading" data-es="Información pública">Public information</h3>
           <form id="facts-form" novalidate>
             <div class="field">

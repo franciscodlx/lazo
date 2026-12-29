@@ -44,6 +44,27 @@ describe('StaffSessions', () => {
     expect(sessions.isValid(token)).toBe(false);
   });
 
+  it('gives the demo passcode a limited, shorter session (ADR 0022)', () => {
+    let now = 0;
+    const sessions = new StaffSessions('long-enough-passcode', () => now, 'judges-demo-code');
+    expect(sessions.demoEnabled).toBe(true);
+    const staff = sessions.signIn('long-enough-passcode');
+    const demo = sessions.signIn('judges-demo-code');
+    expect(sessions.roleOf(staff)).toBe('staff');
+    expect(sessions.roleOf(demo)).toBe('demo');
+    now = 3 * 60 * 60 * 1000;
+    expect(sessions.roleOf(demo)).toBeUndefined();
+    expect(sessions.roleOf(staff)).toBe('staff');
+  });
+
+  it('has no demo access without a real passcode, or with the same one', () => {
+    expect(new StaffSessions(undefined, Date.now, 'judges-demo-code').demoEnabled).toBe(false);
+    expect(new StaffSessions('long-enough-passcode', Date.now, 'short').demoEnabled).toBe(false);
+    const same = new StaffSessions('long-enough-passcode', Date.now, 'long-enough-passcode');
+    expect(same.demoEnabled).toBe(false);
+    expect(same.roleOf(same.signIn('long-enough-passcode'))).toBe('staff');
+  });
+
   it('reads one cookie', () => {
     expect(readCookie('a=1; lazo_staff=abc=def; b=2', 'lazo_staff')).toBe('abc=def');
     expect(readCookie(undefined, 'x')).toBeUndefined();

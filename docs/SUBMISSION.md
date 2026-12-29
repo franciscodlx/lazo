@@ -61,6 +61,12 @@ search with one click, in English or Spanish (Español / English button at the t
 4. On Ayuda CDMX, type _pilas_ or _comida_, or ask its assistant for the hospital's visiting hours.
 5. Any agentic website can call the places' networks: e.g.
    `https://lazo-puesto-xochimilco.franciscodlx.dev/puesto_xochimilco`.
+6. **The staff side, as in the video.** Open https://lazo-hospital-sur.franciscodlx.dev/staff and
+   sign in with the judges' demo passcode **`lazo-judges-2027`** (it cannot close the emergency,
+   correct people, change the place's facts or use AI intake; sessions last 2 hours). Your request
+   from step 0 is in the queue with "Pepe Salas Nava" suggested: **Go and ask this person** → **Show
+   this to the person** → **Only tell them I am safe**. Then, on the hospital's page, type your
+   `LZ-…` code in **Already left a request?**: the signed answer says only that the person is safe.
 
 All places and people in the demo are fictional.
 

@@ -2,20 +2,42 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const SESSION_COOKIE = 'lazo_staff';
 const SESSION_MS = 12 * 60 * 60 * 1000;
+const DEMO_SESSION_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * "staff" may do everything; "demo" is the published judges' access (ADR 0022): it can see the
+ * console, register people and handle requests, but not change what others rely on or spend AI.
+ */
+export type StaffRole = 'staff' | 'demo';
 
 /**
  * Staff sign in with the shelter's passcode and get an HttpOnly, SameSite=Strict cookie. Sessions
  * live in memory: a restart signs everyone out, which is acceptable for a field deployment.
  */
 export class StaffSessions {
-  private readonly sessions = new Map<string, number>();
+  private readonly sessions = new Map<string, { readonly expires: number; readonly role: StaffRole }>();
   private readonly passcodeDigest: Buffer | undefined;
+  private readonly demoDigest: Buffer | undefined;
 
   constructor(
     passcode: string | undefined,
     private readonly now: () => number = Date.now,
+    demoPasscode?: string,
   ) {
     this.passcodeDigest = passcode !== undefined && passcode.length >= 8 ? digest(passcode) : undefined;
+    // A demo passcode only exists next to a real one, and never equals it.
+    this.demoDigest =
+      this.passcodeDigest !== undefined &&
+      demoPasscode !== undefined &&
+      demoPasscode.length >= 8 &&
+      demoPasscode !== passcode
+        ? digest(demoPasscode)
+        : undefined;
+  }
+
+  /** Whether the published demo access is on. */
+  get demoEnabled(): boolean {
+    return this.demoDigest !== undefined;
   }
 
   /** Staff features are off when no passcode (of at least 8 characters) is configured. */
@@ -24,22 +46,36 @@ export class StaffSessions {
   }
 
   signIn(passcode: string): string | undefined {
-    if (this.passcodeDigest === undefined || !timingSafeEqual(digest(passcode), this.passcodeDigest))
-      return undefined;
+    if (this.passcodeDigest === undefined) return undefined;
+    const given = digest(passcode);
+    const role: StaffRole | undefined = timingSafeEqual(given, this.passcodeDigest)
+      ? 'staff'
+      : this.demoDigest !== undefined && timingSafeEqual(given, this.demoDigest)
+        ? 'demo'
+        : undefined;
+    if (role === undefined) return undefined;
     const token = randomBytes(32).toString('base64url');
-    this.sessions.set(token, this.now() + SESSION_MS);
+    this.sessions.set(token, {
+      expires: this.now() + (role === 'demo' ? DEMO_SESSION_MS : SESSION_MS),
+      role,
+    });
     return token;
   }
 
-  isValid(token: string | undefined): boolean {
-    if (token === undefined) return false;
-    const expires = this.sessions.get(token);
-    if (expires === undefined) return false;
-    if (expires <= this.now()) {
+  /** The role of a live session, or undefined when there is none. */
+  roleOf(token: string | undefined): StaffRole | undefined {
+    if (token === undefined) return undefined;
+    const session = this.sessions.get(token);
+    if (session === undefined) return undefined;
+    if (session.expires <= this.now()) {
       this.sessions.delete(token);
-      return false;
+      return undefined;
     }
-    return true;
+    return session.role;
+  }
+
+  isValid(token: string | undefined): boolean {
+    return this.roleOf(token) !== undefined;
   }
 
   signOut(token: string | undefined): void {

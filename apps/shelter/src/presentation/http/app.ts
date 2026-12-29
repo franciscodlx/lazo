@@ -20,7 +20,7 @@ import type {
 } from '../../application/staff-queue.ts';
 import type { GetTracingStatus, LeaveTracingRequest } from '../../application/tracing.ts';
 import type { Resident } from '../../domain/resident.ts';
-import { auditStaff } from './audit-middleware.ts';
+import { auditKey, auditStaff } from './audit-middleware.ts';
 import { liteRouter } from './lite.ts';
 import { mcpHandler } from './mcp.ts';
 import { smsRouter, type SmsRoutesOptions } from './sms-routes.ts';
@@ -28,6 +28,21 @@ import { personDto, queueItemDto, residentDto } from './dto.ts';
 import { RateLimiter } from './rate-limit.ts';
 import { AnswerSchema, FactsSchema, LeaveRequestSchema, ResidentInputSchema, toPerson } from './schemas.ts';
 import { readCookie, SESSION_COOKIE, type StaffSessions } from './staff-session.ts';
+
+/**
+ * What the published demo access may not do (ADR 0022): correct or move people others rely on,
+ * change the place's public facts, close the emergency, or send photos, voice or text to a model.
+ */
+export const DEMO_REFUSED: ReadonlySet<string> = new Set([
+  'PUT /residents/:id',
+  'POST /residents/:id/presence',
+  'PUT /facts',
+  'POST /emergency/close',
+  'POST /intake/photo',
+  'POST /intake/voice',
+  'POST /intake/text',
+  'POST /transcribe',
+]);
 
 /** The use cases the HTTP layer drives. `main` supplies them (see `shelterContainer`). */
 export interface ShelterUseCases {
@@ -266,14 +281,21 @@ export function createApp(options: AppOptions): express.Express {
   });
   // Asking "am I signed in?" is not an error: the console starts with it.
   staff.get('/session', (req, res) => {
-    res.json({ signedIn: sessions.isValid(readCookie(req.get('cookie'), SESSION_COOKIE)) });
+    const role = sessions.roleOf(readCookie(req.get('cookie'), SESSION_COOKIE));
+    res.json(role === undefined ? { signedIn: false } : { signedIn: true, demo: role === 'demo' });
   });
   staff.use((req, res, next) => {
-    if (sessions.isValid(readCookie(req.get('cookie'), SESSION_COOKIE))) {
-      next();
+    const role = sessions.roleOf(readCookie(req.get('cookie'), SESSION_COOKIE));
+    if (role === undefined) {
+      res.status(401).json({ error: 'sign_in_required' });
       return;
     }
-    res.status(401).json({ error: 'sign_in_required' });
+    // The published demo access (ADR 0022) never changes what others rely on, and never spends AI.
+    if (role === 'demo' && DEMO_REFUSED.has(auditKey(req.method, req.originalUrl).key)) {
+      res.status(403).json({ error: 'not_in_demo' });
+      return;
+    }
+    next();
   });
   staff.delete('/session', (req, res) => {
     sessions.signOut(readCookie(req.get('cookie'), SESSION_COOKIE));

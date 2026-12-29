@@ -49,6 +49,7 @@ if [ -n "$SMS_PLACE" ]; then
   grep -qE '^SMS_PROVIDER=twilio([[:space:]]|$)' .env || { echo "--sms needs SMS_PROVIDER=twilio in your .env"; exit 1; }
   echo "→ text messages for $SMS_PLACE (from your .env; not printed)"
   # Drop trailing "# comments" and empty settings, so the place's file holds plain KEY=value lines.
+  # shellcheck disable=SC2029 # $SMS_PLACE expands here on purpose (already checked against PLACES)
   grep -E '^(SMS_|TWILIO_)[A-Z_]*=' .env | sed -E 's/[[:space:]]+#.*$//' | grep -vE '^[A-Z_]+=$' |
     ssh "$TARGET" "umask 077; mkdir -p ~/lazo/passcodes; f=~/lazo/passcodes/$SMS_PLACE.env; touch \$f; { grep -vE '^(SMS_|TWILIO_)' \$f || true; cat; } > \$f.new && mv \$f.new \$f"
 fi

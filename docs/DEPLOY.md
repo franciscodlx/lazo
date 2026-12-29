@@ -23,6 +23,9 @@ Cloudflare tunnel of that machine (ADR 0011).
 3. **Secrets** live only on the server: `~/lazo/.env` (copied from yours with `--sync-env`:
    `MUSE_API_KEY` and friends) and `~/lazo/passcodes/<place>.env` (a random `STAFF_PASSCODE` per
    place, created by the first deploy; read one with `ssh franciscodlx@nitro-lab cat ~/lazo/passcodes/albergue-norte.env`).
+4. **Judges' demo access** (ADR 0022, optional): put `STAFF_DEMO_PASSCODE=lazo-judges-2027` in your
+   `.env` and deploy with `--sync-env`; the three places then accept it, with limited actions and
+   2-hour sessions. It is published in the README. Empty it and deploy again to turn it off.
 
 ## Deploy
 

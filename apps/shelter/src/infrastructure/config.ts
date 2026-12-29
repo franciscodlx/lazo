@@ -46,6 +46,11 @@ export function productionProblems(env: NodeJS.ProcessEnv): string[] {
   const problems: string[] = [];
   if ((env['STAFF_PASSCODE'] ?? '').length < 16)
     problems.push('STAFF_PASSCODE must have at least 16 characters');
+  const demo = env['STAFF_DEMO_PASSCODE'] ?? '';
+  if (demo.length > 0 && demo.length < 12)
+    problems.push('STAFF_DEMO_PASSCODE, when set, must have at least 12 characters');
+  if (demo.length > 0 && demo === env['STAFF_PASSCODE'])
+    problems.push('STAFF_DEMO_PASSCODE must differ from STAFF_PASSCODE');
   if (env['TRUST_PROXY'] !== '1')
     problems.push('set TRUST_PROXY=1 behind the Cloudflare tunnel (per-visitor limits need the real IP)');
   for (const origin of (env['LAZO_DESK_ORIGINS'] ?? '').split(',').filter((o) => o.trim().length > 0)) {

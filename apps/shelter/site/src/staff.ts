@@ -78,11 +78,23 @@ const SIGNED_IN = 'lazo:staff-signed-in';
  * Online, the server says. Offline, this device remembers that someone signed in here: the console
  * opens so registrations can be queued, and the server still checks the session when they are sent.
  */
+/** The published judges' access (ADR 0022): the server refuses the rest, the console hides it. */
+let demo = false;
+
+function applyDemo(): void {
+  byId('demo-banner').hidden = !demo;
+  byId('intake-panel').hidden = demo;
+  byId('facts-panel').hidden = demo;
+  byId('close-start').hidden = demo;
+}
+
 async function signedIn(): Promise<boolean> {
   try {
-    const { signedIn: on } = await call<{ signedIn: boolean }>('GET', '/api/staff/session');
-    remember(on);
-    return on;
+    const session = await call<{ signedIn: boolean; demo?: boolean }>('GET', '/api/staff/session');
+    remember(session.signedIn);
+    demo = session.demo === true;
+    applyDemo();
+    return session.signedIn;
   } catch (error) {
     return !(error instanceof ApiError) && localStorage.getItem(SIGNED_IN) === '1';
   }
@@ -105,7 +117,7 @@ function wireSignIn(): void {
     void (async () => {
       try {
         await call('POST', '/api/staff/session', { passcode: field(form, 'passcode') ?? '' });
-        remember(true);
+        await signedIn();
         form.reset();
         showConsole(true);
         await startConsole();
@@ -299,7 +311,7 @@ async function renderRecords(): Promise<void> {
     }),
   );
   const closed = info.closing !== undefined;
-  byId('close-start').hidden = closed;
+  byId('close-start').hidden = closed || demo;
   byId('closing-state').textContent = closed
     ? tr(
         `Closed. No new requests; the list is deleted on ${new Date(info.closing?.deleteAfter ?? '').toLocaleDateString()}.`,
@@ -517,6 +529,7 @@ function renderResidents(residents: ResidentDto[]): void {
       const presence = el('select', {
         'aria-label': tr(`Presence of ${personText(r.person)}`, `Presencia de ${personText(r.person)}`),
       });
+      presence.disabled = demo;
       for (const value of ['present', 'transferred', 'left'] as const) {
         const option = el('option', { value }, value);
         option.selected = r.presence === value;
@@ -571,9 +584,11 @@ async function post(path: string, body: object, done: string): Promise<void> {
     announce(done);
   } catch (error) {
     announce(
-      error instanceof ApiError
-        ? tr(`Could not do that (${error.code}).`, `No se pudo hacer (${error.code}).`)
-        : tr('Could not reach the server.', 'No se pudo contactar al servidor.'),
+      error instanceof ApiError && error.code === 'not_in_demo'
+        ? tr('That is turned off in the demo access.', 'Eso está apagado en el acceso de demostración.')
+        : error instanceof ApiError
+          ? tr(`Could not do that (${error.code}).`, `No se pudo hacer (${error.code}).`)
+          : tr('Could not reach the server.', 'No se pudo contactar al servidor.'),
     );
   }
   await refresh();

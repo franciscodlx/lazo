@@ -15,6 +15,7 @@ const env = {
   LLM_FALLBACK_API_KEY: '',
   LLM_FALLBACK_MODEL: '',
   STAFF_PASSCODE: 'e2e-passcode-123',
+  STAFF_DEMO_PASSCODE: 'e2e-judges-demo',
   LAZO_DESK_ORIGINS: 'http://localhost:7336',
   SITES_DIR: join(work, 'sites'),
   DATA_DIR: join(work, 'data'),
