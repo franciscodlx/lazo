@@ -25,6 +25,35 @@ const untrusted = (check: 'wrong_key' | 'bad_signature' | 'revoked' | 'wrong_pla
     wrong_question: tr('answers a different question', 'responde a otra pregunta'),
   })[check];
 
+/** Demo examples (fictional people in the demo places): each button fills in the search form. */
+const EXAMPLES: Record<string, Record<string, string>> = {
+  jose: { givenNames: 'José', firstSurname: 'Salas', secondSurname: 'Nava', age: '58', sex: 'male' },
+  ximena: { givenNames: 'Ximena', firstSurname: 'Báez', secondSurname: 'Quiroz', age: '34', sex: 'female' },
+  lupe: {
+    givenNames: 'María Guadalupe',
+    firstSurname: 'Hernández',
+    secondSurname: 'López',
+    age: '67',
+    sex: 'female',
+  },
+};
+
+function wireExamples(): void {
+  const form = formById('search-form');
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-example]')) {
+    button.addEventListener('click', () => {
+      const example = EXAMPLES[button.dataset['example'] ?? ''];
+      if (example === undefined) return;
+      for (const name of ['givenNames', 'firstSurname', 'secondSurname', 'age', 'sex', 'hometown']) {
+        const input = form.elements.namedItem(name);
+        if (input instanceof HTMLInputElement || input instanceof HTMLSelectElement)
+          input.value = example[name] ?? '';
+      }
+      byId('ask-button').focus();
+    });
+  }
+}
+
 function wireSearch(): void {
   const form = formById('search-form');
   form.addEventListener('submit', (event) => {
@@ -346,6 +375,7 @@ document.addEventListener('lazo:lang', () => {
   void renderPlaces();
 });
 wireSearch();
+wireExamples();
 wireRequests();
 void renderPlaces();
 void renderRequests();

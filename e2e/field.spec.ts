@@ -23,6 +23,12 @@ test.describe('in Spanish', () => {
     await expect(page.getByRole('button', { name: 'Preguntar a 3 lugares' })).toBeVisible();
     await audit(page);
 
+    const examples = page.locator('#demo-examples');
+    await expect(examples).toContainText('Prueba un ejemplo de la demo');
+    await expect(examples).toContainText('Lazo sabe que Pepe es José');
+    await examples.getByRole('button', { name: 'José Salas Nava, 58' }).click();
+    await expect(page.getByLabel('Nombre(s)')).toHaveValue('José');
+
     await page.getByLabel('Nombre(s)').fill('Ana');
     await page.getByLabel('Primer apellido').fill('Vega');
     await page.getByRole('button', { name: 'Preguntar a 3 lugares' }).click();

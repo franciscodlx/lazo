@@ -658,3 +658,26 @@ td a {
 table {
   max-width: 100%;
 }
+
+/* Demo examples: one-click searches for the fictional people in the demo places. */
+.examples {
+  border: 1px dashed var(--brand);
+  border-radius: 12px;
+  padding: 10px 16px 14px;
+  margin: 12px 0 16px;
+}
+.examples summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.example-buttons button {
+  overflow-wrap: anywhere;
+}
+.example-notes,
+.example-phrases {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.example-phrases li {
+  font-style: italic;
+}

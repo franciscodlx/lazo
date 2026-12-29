@@ -5,7 +5,7 @@
 **Project name:** Lazo
 **Tagline:** Reconnecting families after disasters: every shelter is an agentic website, and the person who is found decides.
 **Site URL:** https://lazo.franciscodlx.dev
-**Video:** {{YOUTUBE_URL}}
+**Video:** https://youtu.be/uT4DFzAiN5c
 **Code:** https://github.com/franciscodlx/lazo (Apache-2.0)
 
 ## Inspiration
@@ -44,8 +44,14 @@ Lazo is two kinds of open agentic websites:
   what each needs today, groups needs in Spanish and English by code, repeats each place's own "please
   don't bring" rule, and its assistant asks any place's own network directly. No place changed for it.
 
-Try it in two minutes:
+Try it in two minutes. The desk has a **"Try an example from the demo"** box that fills in each
+search with one click, in English or Spanish (Español / English button at the top):
 
+0. **The case in the video:** search for **José Salas Nava, 58**. Hospital Comunitario Sur wrote him
+   down as "Pepe Salas Nava": Lazo knows Pepe is José. Then tell the assistant, in English or Spanish:
+   _"Leave a request at Hospital Sur for José Salas Nava"_ / _"Déjale una solicitud al Hospital Sur
+   para José Salas Nava"_. The hospital's own window takes your contact, with "Text me when there is
+   news".
 1. Open https://lazo.franciscodlx.dev and search for **Ximena Báez Quiroz, 34**. The field post
    wrote her down by ear as "Jimena Vaes Kiroz": Lazo still finds her, and explains why.
 2. Search for **María Guadalupe Hernández López, 67**. She is at the shelter as "Lupe Hernandes"

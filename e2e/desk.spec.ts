@@ -190,3 +190,23 @@ test('declining the consent card sends nothing', async ({ page }) => {
   await expect(page.locator('#results')).toHaveText('Nothing was sent.');
   expect(sent).toBe(0);
 });
+
+test('the demo examples fill in the search with the people from the video and the README', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const examples = page.locator('#demo-examples');
+  await expect(examples).toHaveAttribute('open', '');
+  await expect(examples).toContainText('Lazo knows Pepe is José');
+  await examples.getByRole('button', { name: 'José Salas Nava, 58' }).click();
+  await expect(page.getByLabel('Given name(s)')).toHaveValue('José');
+  await expect(page.getByLabel('First surname')).toHaveValue('Salas');
+  await expect(page.getByLabel('Second surname')).toHaveValue('Nava');
+  await expect(page.getByLabel('Age, if you know it')).toHaveValue('58');
+  await expect(page.getByLabel('Sex')).toHaveValue('male');
+  await expect(page.getByRole('button', { name: 'Ask 3 places' })).toBeFocused();
+  await examples.getByRole('button', { name: 'Ximena Báez Quiroz, 34' }).click();
+  await expect(page.getByLabel('Given name(s)')).toHaveValue('Ximena');
+  await expect(page.getByLabel('Sex')).toHaveValue('female');
+  await audit(page);
+});

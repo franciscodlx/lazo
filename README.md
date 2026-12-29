@@ -39,8 +39,14 @@ and uses the places anyway.
 All five pass the official Stage 1 check (`pnpm conformance <url>`). No key needed: the sites pay
 for Meta Muse; you can also bring your own key in ⚙ AI model settings.
 
-In two minutes:
+In two minutes (the desk has a **“Try an example from the demo”** box that fills these in with one
+click, in English or Spanish; demo video: https://youtu.be/uT4DFzAiN5c):
 
+0. **The case in the video:** search for **José Salas Nava, 58** → Hospital Comunitario Sur wrote him
+   down as "Pepe Salas Nava", and Lazo knows Pepe is José. Then tell the assistant
+   _"Leave a request at Hospital Sur for José Salas Nava"_ (or in Spanish: _"Déjale una solicitud al
+   Hospital Sur para José Salas Nava"_): the hospital's own network opens its own window for your
+   contact, with "Text me when there is news".
 1. On the desk, search for **Ximena Báez Quiroz, 34** → one consent card → the field post, which
    wrote her down by ear as "Jimena Vaes Kiroz", answers with a signed _close match_ and the reasons.
 2. Search for **María Guadalupe Hernández López, 67**: she is at the shelter as "Lupe Hernandes" but
